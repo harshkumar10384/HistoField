@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>HistoField · Microscope practice</title>
+<style>
+:root{--ink:#153731;--teal:#096456;--paper:#f6f6f0;--line:#d5dfd8;--muted:#4a665e;--white:#fffefa;--pale:#e9f3ed;--dark:#102e29;--accent:#ceedd8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0}
+main,header,footer{width:min(1060px,92%);margin:auto}
+header,.row,.brand,.mode,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:24px;letter-spacing:-1px;font-weight:700;line-height:1;gap:10px}
+svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
+.brand svg{width:33px;height:33px}
+.local{font-size:13px;display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:600}
+.local svg{width:16px}
+h1,h2,p{margin:0}
+h1,h2{font:normal 46px/1.12 Georgia,serif;letter-spacing:-1.5px}
+h2{font-size:29px;letter-spacing:-.7px}
+.intro{padding:30px 0 24px;align-items:flex-end}
+.intro p{font-size:16px;margin-top:8px}
+p,.small{color:var(--muted)}
+.mini,.eyebrow{font:600 11px/1.35 ui-monospace,"Courier New",monospace;text-transform:uppercase;letter-spacing:1.2px}
+.eyebrow{color:var(--teal);display:block;margin-bottom:11px}
+.small{font-size:14px}
+button,.file{min-height:45px;border:1px solid var(--line);border-radius:12px;background:var(--white);color:var(--ink);padding:11px 15px;display:inline-flex;justify-content:center;align-items:center;gap:7px;cursor:pointer;font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:background .15s,border-color .15s}
+button:hover,.file:hover{background:#eef6ee;border-color:var(--teal)}
+:focus-visible,.file:focus-within{outline:3px solid #dd9446;outline-offset:3px}
+button:disabled{opacity:.53;cursor:default}
+.mode{padding:4px;gap:1px;border:1px solid var(--line);border-radius:14px;background:#e9ede7;flex-shrink:0}
+.mode button{font-size:14px;min-height:40px;white-space:nowrap;border:0;background:none;padding:9px 16px;border-radius:10px}
+.mode button[aria-pressed="true"],.primary{background:var(--teal);border-color:var(--teal);color:white}
+.primary:hover{background:#054d44}
+.workspace{display:grid;grid-template-columns:1fr 1.03fr;gap:20px;align-items:start}
+.view{border-radius:23px;background:var(--dark);color:#eff6ed;padding:21px 23px 17px}
+.view .mini{color:#d9efe3}
+.view .row:first-child{min-height:28px}
+.field{position:relative;margin:17px auto;width:min(90%,354px);aspect-ratio:1}
+.field canvas{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 7px var(--dark),0 0 0 8px #67877d}
+.field:before,.field:after{content:"";position:absolute;inset:50% -16px auto;height:1px;background:linear-gradient(to right,#d5edde 13px,transparent 13px,transparent calc(100% - 13px),#d5edde calc(100% - 13px));pointer-events:none}
+.field:after{transform:rotate(90deg)}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;color:#c1dbd1;font-size:15px;line-height:1.35}
+#empty svg{width:42px;height:42px;stroke-width:1.3}
+.note{color:#bcd7cc;margin-top:20px;font-size:13px;text-align:center}
+#controls{margin-top:25px}
+#controls label{font-size:14px}
+input[type=range]{width:100%;min-width:30px;accent-color:#b6e6ba}
+output{min-width:43px;font-size:14px;text-align:right}
+.filebar{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.file{position:relative;overflow:hidden;padding-left:6px;padding-right:6px}
+.file:first-child{background:var(--accent);border-color:transparent}
+.file input{position:absolute;inset:0;height:100%;width:100%;opacity:0;cursor:pointer;font-size:16px}
+.pane{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:23px;padding:27px}
+p.sub{margin:8px 0 18px;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.choice,.ref{min-width:0;padding:9px 5px 13px;border:1px solid var(--line);border-radius:15px;display:flex;flex-direction:column;align-items:center;position:relative;text-align:center;gap:10px;font-size:13px;line-height:1.2;font-weight:600;color:var(--ink)}
+.cards canvas{width:90%;height:auto;display:block;border-radius:50%;max-width:108px;aspect-ratio:1}
+.choice[aria-pressed=true],.closest{border:1px solid var(--teal);box-shadow:inset 0 0 0 1px var(--teal);background:var(--pale)}
+.choice:disabled{opacity:1;cursor:default}
+.box{border-radius:14px;background:#edf3ed;padding:16px 18px;margin:18px 0 0;color:var(--ink);font-size:14px;line-height:1.5}
+.box strong{display:block;font-size:16px;line-height:1.35;margin-bottom:6px}
+.box p+p{margin-top:8px}
+.wide{width:100%;margin-top:15px}
+.ghost{padding:5px;color:var(--teal);background:none;border:none;font-size:14px;min-height:40px}
+.warn{background:#fff0d8;color:#754415;border-radius:10px;font-size:14px;margin-top:14px;padding:12px}
+#label{width:100%;padding:12px 13px;background:#fff;border:1px solid #a8b9b1;border-radius:10px;font:inherit;color:var(--ink)}
+#saveArea label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+#saveArea{border-top:1px solid var(--line);padding-top:17px;margin-top:18px}
+.ref{padding-bottom:5px;overflow-wrap:anywhere}
+.ref .ghost{font-weight:500;text-decoration:underline;min-height:36px}
+#results{margin-top:15px}
+#results:empty{margin:0}
+#references{margin-top:14px}
+#references:empty{display:none}
+#compare{margin-top:15px}
+.details{margin:23px 0 0;border-block:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;min-height:37px;line-height:37px}
+details p{max-width:78ch;font-size:15px;margin:8px 0 12px}
+footer{font-size:13px;color:var(--muted);padding:19px 0 25px}
+footer span:last-child{white-space:nowrap}
+@media(max-width:850px){.workspace{grid-template-columns:1fr;gap:14px}.intro{align-items:stretch;flex-direction:column;padding:21px 0 16px;gap:17px}.mode button{flex:1}.field{width:min(75%,295px)}header,main,footer{width:min(540px,92%)}.view{padding:15px 20px}.pane{padding:21px}.intro p{font-size:15px}h1{font-size:39px}.mode{width:100%}}
+@media(max-width:540px){header{padding:13px 0}.local{font-size:12px}.brand{font-size:21px}.brand svg{width:29px;height:29px}.intro{padding:15px 0 12px;gap:12px}.intro p{font-size:14px;line-height:1.4;margin-top:5px}.view{padding:12px 17px;border-radius:19px}.field{width:min(68%,238px);margin:12px auto 15px}.note{margin-top:19px;font-size:12px}.pane{padding:17px 14px;border-radius:19px}h1{font-size:34px}h2{font-size:24px}.eyebrow{margin-bottom:6px}.cards{gap:6px}.choice,.ref{font-size:12px;padding:7px 4px 10px}.ref{padding-bottom:2px}p.sub{margin:6px 0 14px;font-size:14px}.box{padding:14px}.file{font-size:14px}.mini{letter-spacing:.55px;font-size:10px}footer{font-size:12px;flex-wrap:wrap}.mode button{min-height:38px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="#096456" stroke="none"/><circle cx="18" cy="18" r="9.7" stroke="#d3f2d9"/><circle cx="15" cy="15" r="3" fill="#d3f2d9" stroke="none"/><circle cx="22" cy="20" r="2.7" fill="#ffb4c1" stroke="none"/><path d="M18 5v5m0 16v5M5 18h5m16 0h5" stroke="#d3f2d9"/></svg>HistoField</div>
+  <div class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>On device</div>
+</header>
+<main>
+  <div class="row intro">
+    <div><h1 id="title">Match the pattern</h1><p id="intro">Compare the field by eye, then see what the image matcher picks.</p></div>
+    <div class="mode" role="group" aria-label="Choose a study mode">
+      <button id="practice" aria-pressed="true">Practice</button>
+      <button id="own" aria-pressed="false">My photos</button>
+    </div>
+  </div>
+  <div class="workspace">
+    <div>
+      <section class="view" aria-label="Field of view">
+        <div class="row mini"><span id="source">Simulated field</span><span id="counter"></span></div>
+        <div class="field">
+          <canvas id="field" width="576" height="576" aria-label="Current field for comparison" role="img"></canvas>
+          <div id="empty" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Take or choose<br>a teaching photo</div>
+        </div>
+        <div class="row" id="controls" hidden><label for="zoom">Crop</label><input id="zoom" type="range" min="1" max="3" value="1" step="0.05"><output id="scale" for="zoom">1.0×</output></div>
+        <p class="note" id="note">Original drawing · No tissue image</p>
+      </section>
+      <div id="media" hidden>
+        <div class="filebar">
+          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Take photo<input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Take photo"></label>
+          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-4 4 3 5-7 4 5"/></svg>Open photo<input id="picker" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Open photo"></label>
+        </div>
+        <div id="message" role="alert" class="warn" hidden></div>
+        <p class="small" style="margin-top:13px">Use only permitted teaching images. Keep names, IDs and slide labels out of the frame. Your camera may save a copy to your device.</p>
+      </div>
+    </div>
+    <section class="pane" id="quiz">
+      <span class="eyebrow">Visual recall</span>
+      <h2>Which looks closest?</h2>
+      <p class="sub">Choose a reference to reveal the comparison.</p>
+      <div class="cards" id="choices"></div>
+      <div class="box" id="answer" aria-live="polite"></div>
+      <button class="primary wide" id="next" hidden>Next field <span aria-hidden="true">→</span></button>
+    </section>
+    <section class="pane" id="library" hidden>
+      <div class="row"><span class="eyebrow" id="count">Reference set</span><button class="ghost" id="clear" hidden>Clear session</button></div>
+      <h2 id="step">Save two examples</h2>
+      <p id="hint" class="sub"></p>
+      <div id="references" class="cards"></div>
+      <div id="results" aria-live="polite"></div>
+      <button id="compare" class="primary wide" hidden>Compare with references</button>
+      <div id="saveArea" hidden>
+        <label for="label">Reference name (optional)</label>
+        <input id="label" maxlength="26" type="text" autocomplete="off" placeholder="e.g. Open spaces" spellcheck="false">
+        <button id="save" class="wide">Save as reference</button>
+      </div>
+      <p class="small" style="margin-top:16px">The app keeps up to six references in memory. Reloading the page clears them.</p>
+    </section>
+  </div>
+  <details class="details">
+    <summary>How does the matcher work?</summary>
+    <p>The matcher measures how quickly brightness changes across the centre of the image and whether the edges tend to line up. It chooses the saved example with the smallest difference. It can pick a poor match when every example is different.</p>
+    <p>For a fairer comparison, keep the same objective, lighting and crop. Focus first and keep the dark eyepiece rim outside the centre. Try photographing the same field twice and changing just one setting.</p>
+    <p>Practice uses drawings with known shapes. My photos compares only the references you save. There is no trained disease model, image upload or permanent library.</p>
+  </details>
+  <noscript>Enable JavaScript in your browser to start the exercise.</noscript>
+</main>
+<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.1</span></footer>
+<script id="matcher">
+// A small, deterministic baseline. Ignore the dark border around the circular field.
+// Compare standardised brightness differences over six distances and four directions.
+// The last feature measures how strongly edges line up, irrespective of their angle.
+function describe(rgba, size) {
+  if (!Number.isInteger(size) || size < 64 || rgba.length !== size * size * 4)
+    throw new RangeError('Expected a square RGBA image at least 64 pixels across.');
+  const y = new Float32Array(size * size);
+  const inside = new Uint8Array(y.length);
+  const centre = (size - 1) / 2, radius = size * 0.425;
+  let sum = 0, sum2 = 0, count = 0;
+  for (let i = 0; i < y.length; i++) {
+    const j = i * 4;
+    const value = 0.2126 * rgba[j] + 0.7152 * rgba[j+1] + 0.0722 * rgba[j+2];
+    y[i] = value;
+    if ((i % size - centre) ** 2 + (Math.floor(i / size) - centre) ** 2 > radius ** 2) continue;
+    inside[i] = 1;
+    sum += value;
+    sum2 += value * value;
+    count++;
+  }
+  const contrast = Math.sqrt(Math.max(0, sum2 / count - (sum / count) ** 2));
+  if (contrast < 6) return null;
+  const signature = [];
+  for (const offset of [1,2,4,7,12,18]) {
+    let change = 0, pairs = 0;
+    const diag = Math.max(1, Math.round(offset / Math.SQRT2));
+    for (const [dx,dy] of [[offset,0],[0,offset],[diag,diag],[-diag,diag]]) {
+      for (let i = 0; i < y.length; i++) {
+        if (!inside[i] || i % size + dx < 0 || i % size + dx >= size) continue;
+        const k = i + dy * size + dx;
+        if (!inside[k]) continue;
+        change += Math.abs(y[i] - y[k]);
+        pairs++;
+      }
+    }
+    signature.push(change / pairs / contrast);
+  }
+  let cross = 0, diff = 0, total = 0;
+  for (let i = 0; i < y.length; i++) {
+    if (!inside[i]) continue;
+    const gx = y[i+1] - y[i-1], gy = y[i+size] - y[i-size];
+    cross += 2 * gx * gy;
+    diff += gx * gx - gy * gy;
+    total += gx * gx + gy * gy;
+  }
+  signature.push(Math.hypot(cross,diff) / (total || 1));
+  return signature;
+}
+
+function rankFields(query, fields) {
+  if (!query || fields.length < 2) return [];
+  return fields.map((field, index) => {
+    const distance = Math.hypot(...query.map((value,k) => value - field.signature[k]));
+    return { index, distance };
+  }).sort((a,b) => a.distance - b.distance);
+}
+</script>
+<script id="drawing">
+// Stylised geometry for the practice exercise. No photographs or tissue data.
+const patterns = [
+  ['Rounded spaces','Look for pale centres enclosed by curved outlines.'],
+  ['Wavy bands','Follow the long lines that bend together across the field.'],
+  ['Fine dots','Look for many small dark marks with no shared direction.']
+];
+function drawPattern(ctx, type, seed) {
+  let state = seed + type * 100003;
+  const rand = () => ((state = Math.imul(state,1664525) + 1013904223 >>> 0) / 4294967296);
+  const n = ctx.canvas.width;
+  ctx.save();
+  ctx.scale(n/480,n/480);
+  ctx.fillStyle = '#f9dfe1';
+  ctx.fillRect(0,0,480,480);
+  function oval(x,y,a,b,angle,colour) {
+    ctx.beginPath();
+    ctx.ellipse(x,y,a,b,angle,0,Math.PI*2);
+    ctx.fillStyle = colour;
+    ctx.fill();
+  }
+  ctx.translate(240,240);
+  ctx.rotate((rand() - .5) * 1.9);
+  // Vary the background at a low spatial frequency.
+  for (let k=0;k<350;k++) {
+    oval(rand()*720-360,rand()*720-360,20+rand()*69,8+rand()*40,
+         rand()*Math.PI, rand()<.5 ? '#ba367b0f' : '#fff8e515');
+  }
+  const dark = ['#68346fdf','#662962c4','#a14b85c9','#401551c9'];
+  const ink = () => dark[Math.floor(rand()*dark.length)];
+  if (type === 0) {
+    for (let k=0;k<1450;k++) {
+      oval(rand()*720-360,rand()*720-360,1+rand()*3,1.1,rand()*3,'#bb65977d');
+    }
+    for (let row=-4;row<5;row++) for(let col=-4;col<5;col++) {
+      const x = col*91+(row%2)*43+(rand()-.5)*18;
+      const y = row*79+(rand()-.5)*17;
+      const r = 30 + rand()*11;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(rand()*3);
+      ctx.scale(1+rand()*.13,.77+rand()*.25);
+      oval(0,0,r+2,r+1,0,'#bd6d9baf');
+      oval(0,0,r,r,0,'#ea99b2');
+      for(let k=0;k<38;k++) {
+        const a=k*Math.PI/19, v=r*(.44+rand()*.38);
+        oval(Math.cos(a)*v,Math.sin(a)*v,rand()*9+6,rand()*3+2,a,'#ffd6cf56');
+      }
+      const off=rand()*6-3;
+      oval(off,1,r*.48,r*.44,0,'#c96c99');
+      oval(off,1,r*.45,r*.4,0,'#fff8ea');
+      for(let k=0;k<22;k++) {
+        const a=k*Math.PI/11+(rand()-.5)*.1, v=r*(.69+rand()*.21);
+        oval(Math.cos(a)*v,Math.sin(a)*v,3+rand()*2,1.6+rand(),a,ink());
+      }
+      ctx.restore();
+    }
+  } else if (type === 1) {
+    const phase=rand()*6;
+    const wave=(x,y)=>y+Math.sin(x/52+phase+y/163)*15+Math.sin(x/86+y/63)*7;
+    for(let row=-62;row<63;row++) {
+      const y=row*6;
+      ctx.beginPath();
+      for(let x=-380;x<=380;x+=6) ctx.lineTo(x,wave(x,y)+rand()*1.5);
+      ctx.strokeStyle=['#d582a8','#f9bdc1','#f3a8b2','#fde0db','#c5729b'][Math.floor(rand()*5)];
+      ctx.lineWidth=3+rand()*6;
+      ctx.stroke();
+      for(let i=0;i<7;i++) {
+        const x=rand()*720-360;
+        oval(x,wave(x,y),5+rand()*7,.8+rand(),Math.atan((wave(x+1,y)-wave(x-1,y))/2),ink());
+      }
+    }
+  } else {
+    for(let k=0;k<4850;k++) {
+      const x=rand()*720-360,y=rand()*720-360,r=rand()*2.6+2;
+      oval(x,y,r+3,r+1,rand()*3,'#e58ba646');
+      oval(x,y,r,r*.83,rand()*3,ink());
+    }
+  }
+  ctx.restore();
+}
+</script>
+<script id="study">
+const $ = id => document.getElementById(id);
+const field = $('field'), ctx = field.getContext('2d');
+const sample = document.createElement('canvas');
+sample.width = sample.height = 128;
+const sampler = sample.getContext('2d', { willReadFrequently:true });
+
+function features(canvas) {
+  sampler.drawImage(canvas,0,0,128,128);
+  return describe(sampler.getImageData(0,0,128,128).data,128);
+}
+function snapshot(canvas, description) {
+  const thumb = document.createElement('canvas');
+  thumb.width = thumb.height = 220;
+  thumb.setAttribute('role','img');
+  thumb.setAttribute('aria-label',description);
+  thumb.getContext('2d').drawImage(canvas,0,0,220,220);
+  return thumb;
+}
+function block(target,title,...lines) {
+  const heading = document.createElement('strong');
+  heading.textContent = title;
+  target.replaceChildren(heading);
+  for (const line of lines) {
+    const p = document.createElement('p');
+    p.textContent = line;
+    target.append(p);
+  }
+}
+
+// Practice mode has its own drawings, independent of the user's reference set.
+let round = 0, correct = -1, answered = false, mode = 'practice';
+const examples = patterns.map(([name],i) => {
+  drawPattern(ctx,i,420);
+  return {name, signature:features(field), thumb:snapshot(field,name)};
+});
+function practiceRound() {
+  const previous = correct;
+  correct = round === 0 ? 0 : (previous+1+Math.floor(Math.random()*2)) % patterns.length;
+  drawPattern(ctx,correct,2026+round*101);
+  round++;
+  answered=false;
+  $('source').textContent = 'Simulated field';
+  $('counter').textContent = 'Round '+String(round).padStart(2,'0');
+  $('note').textContent = 'Original drawing · No tissue image';
+  $('controls').hidden = $('empty').hidden = $('next').hidden = true;
+  $('choices').replaceChildren();
+  examples.forEach((ex,i) => {
+    const button = document.createElement('button');
+    button.className = 'choice';
+    button.setAttribute('aria-pressed','false');
+    button.append(ex.thumb,ex.name);
+    button.onclick = () => {
+      if (answered) return;
+      answered=true;
+      const match = rankFields(features(field),examples)[0];
+      button.setAttribute('aria-pressed','true');
+      for (const choice of $('choices').children) choice.disabled = true;
+      const title = (correct===i ? 'Correct' : 'Drawing')+' · '+patterns[correct][0];
+      block($('answer'),title,patterns[correct][1],
+        'Your pick — '+ex.name+'. Matcher — '+examples[match.index].name+'.');
+      $('next').hidden=false;
+      $('next').focus({preventScroll:true});
+    };
+    $('choices').append(button);
+  });
+  block($('answer'),'Start with the spaces','Trace a pale area with your eyes. Is it enclosed, stretched into a band or broken up by tiny dots?');
+}
+$('next').onclick = () => {
+  practiceRound();
+  field.scrollIntoView({block:'nearest'});
+  $('choices').firstElementChild.focus({preventScroll:true});
+};
+
+const refs = [];
+let photo = null, signature = null, sequence = 0, ticket = 0;
+function notice(message='') {
+  $('message').textContent=message;
+  $('message').hidden=!message;
+}
+function forgetPhoto() {
+  photo=null;
+  signature=null;
+  $('label').value='';
+  $('zoom').value='1';
+  ticket++;
+}
+function updatePhoto() {
+  if (mode!=='own') return;
+  $('controls').hidden = !photo;
+  $('empty').hidden = !!photo;
+  $('source').textContent = photo ? 'Current photo' : 'Field of view';
+  $('counter').textContent = photo ? 'Centre crop' : 'No photo';
+  ctx.clearRect(0,0,field.width,field.height);
+  signature=null;
+  if (photo) {
+    const zoom = Number($('zoom').value);
+    const side = Math.min(photo.width,photo.height) / zoom;
+    ctx.drawImage(photo,(photo.width-side)/2,(photo.height-side)/2,side,side,0,0,field.width,field.height);
+    $('scale').textContent = zoom.toFixed(2)+'×';
+    signature=features(field);
+    if (!signature) notice('Very little contrast in the centre. Adjust the crop, lighting or focus and try again.');
+  }
+  $('note').textContent = photo ? 'Keep the dark rim outside the centre.' : 'Centre the eyepiece before you take a photo.';
+  renderRefs();
+}
+function renderRefs() {
+  $('results').replaceChildren();
+  const n=refs.length;
+  $('count').textContent = 'References · '+n+' / 6';
+  $('clear').hidden = !n && !photo;
+  $('step').textContent = n<2 ? (n===0?'Save two examples':'Add a different field') :
+    (photo?'Compare this field':'Bring in a new field');
+  $('hint').textContent = n<2 ? 'Choose distinct textures at the same magnification. Save each reference separately.' :
+    'The matcher searches only your saved examples. It cannot identify tissues or diseases.';
+  $('saveArea').hidden = !photo || n>=6;
+  $('compare').hidden = n<2 || !photo;
+  $('save').disabled = $('compare').disabled = !signature;
+  $('save').className = n<2 ? 'primary wide' : 'wide';
+  $('references').replaceChildren();
+  refs.forEach((ref,i) => {
+    const item=document.createElement('div');
+    item.className='ref';
+    const label=document.createElement('span');
+    label.textContent=ref.name;
+    const remove=document.createElement('button');
+    remove.className='ghost';
+    remove.textContent='Remove';
+    remove.setAttribute('aria-label','Remove '+ref.name);
+    remove.onclick=()=>{refs.splice(i,1);renderRefs();};
+    item.append(ref.thumb,label,remove);
+    $('references').append(item);
+  });
+}
+function importFile(event) {
+  const file=event.target.files[0];
+  event.target.value='';
+  if (!file || mode!=='own') return;
+  forgetPhoto();
+  updatePhoto();
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>20*1024*1024) {
+    notice('Use a JPEG, PNG or WebP image up to 20 MB.');
+    return;
+  }
+  const request=ticket;
+  notice('Opening photo…');
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.onload=()=>{
+    URL.revokeObjectURL(url);
+    if (request!==ticket || mode!=='own') return;
+    const w=img.naturalWidth, h=img.naturalHeight;
+    if (Math.min(w,h)<128) {notice('Choose a photo at least 128 pixels across in each direction.');return;}
+    const side=Math.min(w,h);
+    photo=document.createElement('canvas');
+    photo.width=photo.height=Math.min(1728,side);
+    const c=photo.getContext('2d');
+    c.fillStyle='white';
+    c.fillRect(0,0,photo.width,photo.height);
+    c.drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,photo.width,photo.height);
+    notice();
+    updatePhoto();
+  };
+  img.onerror=()=>{
+    URL.revokeObjectURL(url);
+    if(request===ticket) notice('This image could not be opened. Try a JPEG or PNG.');
+  };
+  img.src=url;
+}
+$('picker').onchange=$('camera').onchange=importFile;
+$('zoom').oninput=()=>{notice();updatePhoto();};
+$('save').onclick=()=>{
+  if(!signature || refs.length>=6) return;
+  if(refs.some(r=>r.signature.every((v,k)=>v===signature[k]))) {
+    notice('That exact texture is already saved. Try another view.');
+    return;
+  }
+  const name=$('label').value.trim() || 'Field '+(sequence+1);
+  if(refs.some(r=>r.name.toLowerCase()===name.toLowerCase())) {
+    notice('Choose a different name so you can tell the references apart.');
+    return;
+  }
+  sequence++;
+  refs.push({name,signature,thumb:snapshot(field,name)});
+  forgetPhoto();
+  notice();
+  updatePhoto();
+};
+$('compare').onclick=()=>{
+  const matches=rankFields(signature,refs);
+  if(!matches.length) return;
+  renderRefs();
+  const best=matches[0], second=matches[1];
+  const tied=Math.abs(best.distance-second.distance)<1e-8;
+  const result=document.createElement('div');
+  result.className='box';
+  if(tied) {
+    block(result,'No unique match','Two or more references have the same distance. Compare their shapes by eye.');
+  } else {
+    $('references').children[best.index].classList.add('closest');
+    block(result,'Closest texture · '+refs[best.index].name,
+      'Next closest · '+refs[second.index].name+'.',
+      'Check the two fields by eye. A nearest example can still look very different.');
+  }
+  $('results').append(result);
+  result.scrollIntoView({block:'nearest'});
+};
+$('clear').onclick=()=>{
+  if (refs.length && !confirm('Clear all references and the current photo from this session?')) return;
+  refs.length=0;
+  sequence=0;
+  forgetPhoto();
+  notice();
+  updatePhoto();
+  sampler.clearRect(0,0,128,128);
+};
+function setMode(next) {
+  if (next===mode) return;
+  mode=next;
+  ticket++;
+  const own=mode==='own';
+  $('own').setAttribute('aria-pressed',String(own));
+  $('practice').setAttribute('aria-pressed',String(!own));
+  $('media').hidden = $('library').hidden = !own;
+  $('quiz').hidden=own;
+  $('title').textContent=own?'Compare your fields':'Match the pattern';
+  $('intro').textContent=own?'Save two references, then compare a third photo.':'Compare the field by eye, then see what the image matcher picks.';
+  notice();
+  if(own) updatePhoto();
+  else practiceRound();
+}
+$('practice').onclick=()=>setMode('practice');
+$('own').onclick=()=>setMode('own');
+practiceRound();
+</script>
+</body></html>
