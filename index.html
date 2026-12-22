@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>HistoField · Microscope practice</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>HistoField · Histology to pathology</title>
 <style>
 :root{--ink:#153731;--teal:#096456;--paper:#f6f6f0;--line:#d5dfd8;--muted:#4a665e;--white:#fffefa;--pale:#e9f3ed;--dark:#102e29;--accent:#ceedd8}
 *{box-sizing:border-box}
@@ -84,6 +84,105 @@ footer{font-size:13px;color:var(--muted);padding:19px 0 25px}
 footer span:last-child{white-space:nowrap}
 @media(max-width:850px){.workspace{grid-template-columns:1fr;gap:14px}.intro{align-items:stretch;flex-direction:column;padding:21px 0 16px;gap:17px}.mode button{flex:1}.field{width:min(75%,295px)}header,main,footer{width:min(540px,92%)}.view{padding:15px 20px}.pane{padding:21px}.intro p{font-size:15px}h1{font-size:39px}.mode{width:100%}}
 @media(max-width:540px){header{padding:13px 0}.local{font-size:12px}.brand{font-size:21px}.brand svg{width:29px;height:29px}.intro{padding:15px 0 12px;gap:12px}.intro p{font-size:14px;line-height:1.4;margin-top:5px}.view{padding:12px 17px;border-radius:19px}.field{width:min(68%,238px);margin:12px auto 15px}.note{margin-top:19px;font-size:12px}.pane{padding:17px 14px;border-radius:19px}h1{font-size:34px}h2{font-size:24px}.eyebrow{margin-bottom:6px}.cards{gap:6px}.choice,.ref{font-size:12px;padding:7px 4px 10px}.ref{padding-bottom:2px}p.sub{margin:6px 0 14px;font-size:14px}.box{padding:14px}.file{font-size:14px}.mini{letter-spacing:.55px;font-size:10px}footer{font-size:12px;flex-wrap:wrap}.mode button{min-height:38px}}
+/* The slide viewer uses the original images. Zoom changes only their display. */
+a {color:var(--teal);text-underline-offset:3px}
+#tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);gap:10px}
+#tabs button{border:none;border-radius:0;background:none;position:relative;color:var(--muted);padding:14px 0;min-height:50px}
+#tabs button[aria-pressed=true]{color:var(--teal)}
+#tabs button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;width:100%;height:3px;background:var(--teal)}
+#tabs button:hover{background:#e8eee6}
+.viewer{border-radius:23px;background:var(--dark);color:#e1f2e8;padding:18px;min-width:0}
+.viewer a{color:#d6eddf}
+.viewer .row{gap:6px;flex-wrap:wrap}
+#micro {display:block;background:#0b211d;width:100%;aspect-ratio:4/3;overflow:hidden;position:relative;cursor:zoom-in;padding:0;border:0;margin:12px auto 6px;min-height:0;touch-action:manipulation}
+#frame{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;transform-origin:0 0;color:white}
+#micro.close{cursor:zoom-out}
+#strip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0}
+#strip button{padding:2px;border:2px solid transparent;display:block;min-width:0;background:transparent;border-radius:10px;position:relative;min-height:35px}
+#strip button[aria-pressed=true]{border-color:#cbf2c6}
+#strip img{width:100%;aspect-ratio:1.25;border-radius:6px;object-fit:cover;display:block}
+#strip .seen{position:absolute;bottom:4px;right:4px;width:17px;height:17px;border-radius:50%;color:white;background:var(--dark);font-size:12px}
+.zbar{font-size:13px}
+#resetZoom{font-size:13px;color:#d3f3db;padding:6px 9px;min-height:34px;border:1px solid #60837b;background:none}
+.byline summary,.byline p{font-size:13px;line-height:1.45;color:#d1e3db;min-height:22px}
+.byline summary{padding-top:4px;font-weight:400}
+#answers{display:grid;gap:9px;margin-top:19px}
+#answers button{text-align:left;justify-content:start;font-weight:500;line-height:1.5;gap:12px;opacity:1}
+#answers b{font-size:12px;padding:4px;border-radius:6px;color:var(--muted);background:#edf2ed;min-width:26px;text-align:center}
+#answers button.right{border-color:#579378;background:#ebf5ed}
+#answers button.wrong{border-color:#c4765a;background:#fff0e8}
+#answers .right b{background:#216046;color:white}
+#answers .wrong b{background:#944e3b;color:white}
+#progress{font-variant-numeric:tabular-nums}
+.caution{font-size:15px;margin:15px 0}
+.caution b{color:var(--ink)}
+.chips,.actions,.tools,.studyline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.actions{justify-content:space-between;margin-bottom:0}
+.actions #advance{margin-left:auto}
+.chips button,.samplebuttons button{min-height:38px;font-size:14px;padding:8px 11px;border-radius:10px;text-align:left}
+.chips button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
+#learn button{background:none;color:var(--teal);border:none;padding:7px 2px;text-decoration:underline;text-underline-offset:3px;min-height:35px}
+#learn{column-gap:14px;margin-bottom:0}
+.studyline{font-size:14px;gap:3px;margin:12px 0}
+.tools{margin-top:0;flex-wrap:nowrap}
+#seek,select{font:inherit;background:var(--white);border:1px solid #a5bfb3;color:var(--ink);border-radius:10px;padding:12px;min-width:0;width:100%;display:block}
+#seek{flex:1}
+#total{margin:16px 0 7px}
+#list{display:grid;gap:9px;padding-bottom:10px}
+#list details,.duorow,.duoimg{background:var(--white);border:1px solid var(--line);border-radius:15px}
+#list summary{display:flex;align-items:center;gap:16px;line-height:1.35;padding:15px 18px;list-style:none}
+#list summary::-webkit-details-marker{display:none}
+#list summary:after{content:"+";color:var(--teal);font-size:22px;font-weight:400}
+#list details[open] summary:after{content:"−"}
+#list summary span{flex:1}
+#list summary small{color:var(--muted);font-weight:400;font-size:13px}
+.reader{padding:0 18px 15px}
+.reader p{max-width:88ch;margin:5px 0 13px}
+.reader .chips{margin-bottom:0}
+.reader b,.duorow b{font-size:14px}
+.refs{display:flex;flex-wrap:wrap;gap:5px 16px;font-size:13px;line-height:1.6;color:var(--muted)}
+.duo,.twins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.duo{margin:22px 0 12px}
+.duo label{font-size:14px;color:var(--muted)}
+.duo select{margin-top:5px;font-size:16px;font-weight:600}
+.duorow{padding:16px 20px;margin-bottom:10px}
+.twins>div{min-width:0;overflow-wrap:anywhere}
+.twins>div+div{border-left:1px solid var(--line);padding-left:20px}
+.duoimg{padding:9px;display:flex;flex-direction:column;gap:7px;align-items:flex-start;overflow:hidden;min-width:0;justify-content:start;font-size:14px}
+.duoimg img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--dark);border-radius:9px}
+.duoimg span{min-width:0;overflow-wrap:anywhere;text-align:left}
+#side .duo{margin:8px 0}
+#side>p{margin:10px 0}
+#measure{margin-top:14px}
+#measure hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#measure .box{margin:10px 0}
+#stack{display:flex;overflow:hidden;border:1px solid var(--line);height:16px;border-radius:4px;background:white}
+#values{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px;font-size:14px}
+#values i{display:inline-block;border:1px solid #2844393d;width:12px;height:12px;border-radius:4px;margin-right:5px}
+#marks{position:absolute;inset:0;touch-action:manipulation;cursor:crosshair;box-shadow:none}
+.samplebuttons{margin:12px 0 5px}
+.samplebuttons button{flex:1}
+#sampleSource:empty{display:none}
+#rights{margin:15px auto}
+#rights p{overflow-wrap:anywhere;max-width:none}
+@media(min-width:851px){.deck{grid-template-columns:1.12fr 1fr}.deck .viewer{position:sticky;top:12px}}
+@media(max-width:540px){
+ #tabs{gap:1px}#tabs button{font-size:14px;min-height:44px;padding:10px 0}
+ .viewer{padding:12px;border-radius:18px}
+ #strip{gap:3px;margin:5px 0}#strip button{padding:1px}
+ #micro{margin-top:9px}.zbar,#resetZoom{font-size:12px}
+ #answers{margin-top:12px;gap:7px}#answers button{padding:10px;font-size:14px}
+ .chips{gap:6px}.chips button{font-size:13px;padding:7px 9px}
+ .duo,.twins{gap:9px}.duo select{padding:9px 3px;min-height:45px}.duoimg{padding:5px}
+ .twins>div+div{padding-left:9px}.twins p{font-size:14px;line-height:1.45}
+ .duorow{padding:13px 10px}.duorow .eyebrow{margin-bottom:8px}
+ #list summary{padding:12px;flex-wrap:wrap;gap:3px 12px}
+ #list summary small{order:-1;width:100%;font-size:12px}
+ .reader{padding:0 12px 10px}.reader p{font-size:14px}
+ #lab .field{width:min(90%,316px)}
+ #lab .intro{gap:10px}.samplebuttons button{font-size:13px}
+ #values{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -92,10 +191,59 @@ footer span:last-child{white-space:nowrap}
   <div class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>On device</div>
 </header>
 <main>
+<nav id="tabs" aria-label="Study mode">
+ <button data-tab="slides" aria-pressed="true">Slides</button>
+ <button data-tab="guide" aria-pressed="false">Guide</button>
+ <button data-tab="pair" aria-pressed="false">Compare</button>
+ <button data-tab="lab" aria-pressed="false">Photo lab</button>
+</nav>
+<section id="slides" aria-label="Microscopy cases">
+ <div class="intro row"><div><h1>Read the field</h1><p>Follow the architecture first. Then check the cells.</p></div>
+ <div id="progress" class="small" aria-live="polite"></div></div>
+ <div class="workspace deck">
+  <div class="viewer">
+   <div class="row"><span class="mini" id="position"></span><span id="prep" class="mini"></span></div>
+   <button id="micro" aria-label="Zoom in at this point"><img id="frame" alt=""></button>
+   <div class="row zbar"><span id="zhelp">Tap a feature to enlarge it.</span><button id="resetZoom">Full field</button></div>
+   <div id="strip" role="group" aria-label="Choose a field"></div>
+   <details class="byline"><summary>Photograph and licence</summary><p id="by"></p></details>
+  </div>
+  <div class="pane">
+    <span id="caseTag" class="eyebrow"></span><h2 id="question"></h2>
+    <div id="answers"></div>
+    <div id="teaching" hidden aria-live="polite">
+     <div class="box"><strong id="feedback"></strong><p id="reason"></p></div>
+     <p class="caution" id="pitfall"></p>
+     <div class="mini">Find it in the field</div>
+     <div id="targets" class="chips"></div>
+     <div id="learn" class="chips"></div>
+    </div>
+    <div class="row actions"><button class="ghost" id="reveal">Show explanation</button><button id="advance" class="primary">Next field →</button></div>
+    <button class="ghost" id="restart" hidden>Restart six fields</button>
+  </div>
+ </div>
+ <div class="studyline"><strong>Using a teaching slide?</strong> <button class="ghost" id="toLab">Open the photo lab →</button></div>
+</section>
+<section id="guide" hidden aria-label="Pattern guide">
+ <div class="intro row"><div><h1>Pattern guide</h1><p>Describe the feature, locate it in the tissue and check the closest mimic.</p></div></div>
+ <div class="tools"><input id="seek" type="search" placeholder="Search e.g. eosinophil, brush border, infarct" aria-label="Search the guide"><button id="wipe">Clear</button></div>
+ <div id="groups" class="chips" role="group" aria-label="Filter by topic"></div>
+ <div id="total" class="small" aria-live="polite"></div>
+ <div id="list"></div>
+</section>
+<section id="pair" hidden aria-label="Side by side">
+ <div class="intro row"><div><h1>What separates them?</h1><p>Pick a common mix-up or choose any two entries below.</p></div></div>
+ <div id="quick" class="chips" role="group" aria-label="Suggested pairs"></div>
+ <div class="duo"><label>First pattern<select id="a"></select></label><label>Second pattern<select id="b"></select></label></div>
+ <div id="side"></div>
+ <div class="box" id="tryAgain"><strong>Cover the labels</strong>Describe each field in one sentence. Which single feature would change your mind? If the boundary is unclear, leave the comparison open.</div>
+</section>
+<section id="lab" hidden aria-label="Photo and drawing practice">
+
   <div class="row intro">
     <div><h1 id="title">Match the pattern</h1><p id="intro">Compare the field by eye, then see what the image matcher picks.</p></div>
     <div class="mode" role="group" aria-label="Choose a study mode">
-      <button id="practice" aria-pressed="true">Practice</button>
+      <button id="practice" aria-pressed="true">Drawings</button>
       <button id="own" aria-pressed="false">My photos</button>
     </div>
   </div>
@@ -105,18 +253,39 @@ footer span:last-child{white-space:nowrap}
         <div class="row mini"><span id="source">Simulated field</span><span id="counter"></span></div>
         <div class="field">
           <canvas id="field" width="576" height="576" aria-label="Current field for comparison" role="img"></canvas>
+          <canvas id="marks" width="576" height="576" hidden aria-label="Trace on the field"></canvas>
           <div id="empty" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Take or choose<br>a teaching photo</div>
         </div>
-        <div class="row" id="controls" hidden><label for="zoom">Crop</label><input id="zoom" type="range" min="1" max="3" value="1" step="0.05"><output id="scale" for="zoom">1.0×</output></div>
+        <div class="row" id="controls" hidden><label for="zoom">Crop</label><input id="zoom" type="range" min="1" max="12" value="1" step="0.05"><output id="scale" for="zoom">1.0×</output></div>
         <p class="note" id="note">Original drawing · No tissue image</p>
       </section>
       <div id="media" hidden>
+        <label for="prepType" class="small">Preparation for this photo</label>
+        <select id="prepType"><option value="he">H&amp;E section</option><option value="film">Peripheral blood film</option><option value="other" selected>Other / unspecified</option></select>
         <div class="filebar">
           <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Take photo<input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Take photo"></label>
           <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-4 4 3 5-7 4 5"/></svg>Open photo<input id="picker" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Open photo"></label>
         </div>
         <div id="message" role="alert" class="warn" hidden></div>
         <p class="small" style="margin-top:13px">Use only permitted teaching images. Keep names, IDs and slide labels out of the frame. Your camera may save a copy to your device.</p>
+<div class="row samplebuttons"><button id="samplefilm">Try a blood film</button><button id="samplehe">Try liver H&amp;E</button></div>
+<p class="small" id="sampleSource"></p>
+<div id="measure" class="pane" hidden>
+ <span class="eyebrow">Active crop · on device</span>
+ <h2>Colour &amp; shape</h2>
+ <p class="sub">Approximate pixel shares in the central circle. Lighting and stain affect these values. They cannot count cells or measure staining intensity.</p>
+ <div id="stack"></div><div id="values"></div>
+ <hr>
+ <strong>Trace a single cell</strong>
+ <p class="small">Tap to centre a cell, then crop closer. Choose Cell and tap at least four points in order around the edge. The outline closes automatically. Add a nucleus only when its entire border is clear.</p>
+ <div class="chips" id="drawModes" role="group" aria-label="What should a tap do?">
+  <button id="centre" aria-pressed="true">Centre</button><button id="cell" aria-pressed="false">Cell</button><button id="nucleus" aria-pressed="false">Nucleus</button>
+ </div>
+ <div class="chips"><button id="undo">Undo point</button><button id="erase">Clear traces</button><button id="recentre">Reset crop</button></div>
+ <div id="metrics" aria-live="polite" class="box"></div>
+ <p class="small">White traces the cell, yellow the nucleus. Changing crop clears both. Calculations use your outline in this section. Skip overlapping, cut or poorly defined cells.</p>
+</div>
+
       </div>
     </div>
     <section class="pane" id="quiz">
@@ -146,11 +315,1848 @@ footer span:last-child{white-space:nowrap}
     <summary>How does the matcher work?</summary>
     <p>The matcher measures how quickly brightness changes across the centre of the image and whether the edges tend to line up. It chooses the saved example with the smallest difference. It can pick a poor match when every example is different.</p>
     <p>For a fairer comparison, keep the same objective, lighting and crop. Focus first and keep the dark eyepiece rim outside the centre. Try photographing the same field twice and changing just one setting.</p>
-    <p>Practice uses drawings with known shapes. My photos compares only the references you save. There is no trained disease model, image upload or permanent library.</p>
+    <p>The drawing exercise uses patterns with known shapes. My photos compares only the references you save. There is no trained disease model, image upload or permanent library.</p>
   </details>
+  <details class="details">
+    <summary>What do the shape and colour values mean?</summary>
+    <p>Circularity equals 4π times the traced area divided by perimeter squared. Relative span divides the greatest distance between two marked points by the diameter of an equal-area circle. Both values depend on which points you mark. Compare outlines at similar resolution.</p>
+    <p>The N:C value divides the nuclear area by the rest of the cell profile. It is a two-dimensional estimate. Use one complete cell with one well-defined nucleus. Leave the nucleus blank for a mature human red cell.</p>
+    <p>Colour bars use fixed RGB thresholds in the central circle. Background, illumination, camera processing and stain shifts all affect them. Measurements and traces are separate from the texture matcher. Saving a reference preserves a thumbnail and texture signature for this session. It clears the current traces.</p>
+  </details>
+</section>
+<details class="details" id="rights">
+  <summary>Sources, image credits and scope</summary>
+  <p>Student learning prototype. Each guide entry has chapter or slide references. The two pathology photographs show documented teaching examples. No part of this app establishes a diagnosis. The guide has not undergone independent specialist validation.</p>
+  <p>The photographs below are unchanged originals from Wikimedia Commons, each under its own terms. The MIT licence applies to the original code, study text and drawings. Follow the linked titles and licences for attribution details. External reading links require internet access.</p>
+  <div id="credits"></div>
+</details>
   <noscript>Enable JavaScript in your browser to start the exercise.</noscript>
 </main>
-<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.1</span></footer>
+<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.2</span></footer>
+<script type="application/json" id="guideData">
+{
+ "sources": {
+  "HE": [
+   "Leeds · H&E staining",
+   "https://histology.leeds.ac.uk/home/what-is-histology/h_and_e/"
+  ],
+  "N": [
+   "Leeds · Nucleus",
+   "https://histology.leeds.ac.uk/home/cell/nucleus/"
+  ],
+  "AD": [
+   "Leeds · Adipocytes",
+   "https://histology.leeds.ac.uk/home/tissue_types/connective/connective_adipocyte/"
+  ],
+  "E": [
+   "Histology Guide · Epithelium",
+   "https://histologyguide.com/slidebox/02-epithelium.html"
+  ],
+  "CT": [
+   "Histology Guide · Connective tissue",
+   "https://histologyguide.com/slidebox/03-connective-tissue.html"
+  ],
+  "M": [
+   "Histology Guide · Muscle",
+   "https://histologyguide.com/slidebox/04-muscle-tissue.html"
+  ],
+  "BO": [
+   "Histology Guide · Cartilage and bone",
+   "https://histologyguide.com/slidebox/05-cartilage-and-bone.html"
+  ],
+  "NE": [
+   "Histology Guide · Nervous tissue",
+   "https://histologyguide.com/slidebox/06-nervous-tissue.html"
+  ],
+  "V": [
+   "Histology Guide · Cardiovascular system",
+   "https://histologyguide.com/slidebox/09-cardiovascular-system.html"
+  ],
+  "LY": [
+   "Histology Guide · Lymphoid system",
+   "https://histologyguide.com/slidebox/10-lymphoid-system.html"
+  ],
+  "SK": [
+   "Histology Guide · Skin",
+   "https://histologyguide.com/slidebox/11-skin.html"
+  ],
+  "X": [
+   "Histology Guide · Exocrine glands",
+   "https://histologyguide.com/slidebox/12-exocrine-glands.html"
+  ],
+  "EN": [
+   "Histology Guide · Endocrine glands",
+   "https://histologyguide.com/slidebox/13-endocrine-glands.html"
+  ],
+  "GI": [
+   "Histology Guide · Gastrointestinal tract",
+   "https://histologyguide.com/slidebox/14-gastrointestinal-tract.html"
+  ],
+  "LI": [
+   "Histology Guide · Liver and gallbladder",
+   "https://histologyguide.com/slidebox/15-liver-and-gallbladder.html"
+  ],
+  "U": [
+   "Histology Guide · Urinary system",
+   "https://histologyguide.com/slidebox/16-urinary-system.html"
+  ],
+  "R": [
+   "Histology Guide · Respiratory system",
+   "https://histologyguide.com/slidebox/17-respiratory-system.html"
+  ],
+  "MR": [
+   "Histology Guide · Male reproductive system",
+   "https://histologyguide.com/slidebox/19-male-reproductive-system.html"
+  ],
+  "K": [
+   "Histology Guide · MH 143 kidney",
+   "https://www.histologyguide.com/slideview/MH-143-kidney/16-slide-1.html"
+  ],
+  "PAR": [
+   "Histology Guide · MH 094 parotid",
+   "https://histologyguide.com/slideview/MH-094hr-parotid/12-slide-1.html"
+  ],
+  "GR": [
+   "Histology Guide · MHS 233 ground bone",
+   "https://histologyguide.com/slideview/MHS-233-ground-bone/05-slide-1.html"
+  ],
+  "SM": [
+   "Histology Guide · MH 033 blood film",
+   "https://histologyguide.com/slideview/MH-033-blood-smear/07-slide-1.html"
+  ],
+  "B": [
+   "Clinical Methods · Peripheral blood smear",
+   "https://www.ncbi.nlm.nih.gov/books/NBK263/"
+  ],
+  "TE": [
+   "ASH Image Bank · Teardrops",
+   "https://imagebank.hematology.org/atlas/60311"
+  ],
+  "EL": [
+   "ASH Image Bank · Pencil cells",
+   "https://imagebank.hematology.org/image/66392/elliptocytespencil-cells"
+  ],
+  "INF": [
+   "WebPath · Renal infarction",
+   "https://webpath.med.utah.edu/RENAHTML/RENAL012.html"
+  ],
+  "STE": [
+   "WebPath · Hepatic steatosis",
+   "https://webpath.med.utah.edu/LIVEHTML/LIVER007.html"
+  ],
+  "APP": [
+   "WebPath · Acute appendicitis",
+   "https://webpath.med.utah.edu/GIHTML/GI058.html"
+  ],
+  "CRC": [
+   "WebPath · Colon adenocarcinoma",
+   "https://webpath.med.utah.edu/GIHTML/GI119.html"
+  ],
+  "GRAN": [
+   "WebPath · Granulomatous inflammation",
+   "https://webpath.med.utah.edu/LUNGHTML/LUNG036.html"
+  ],
+  "CON": [
+   "WebPath · Pulmonary congestion",
+   "https://webpath.med.utah.edu/LUNGHTML/LUNG101.html"
+  ],
+  "SCC": [
+   "WebPath · Squamous carcinoma",
+   "https://webpath.med.utah.edu/LUNGHTML/LUNG138.html"
+  ],
+  "REP": [
+   "WebPath · Granulation tissue",
+   "https://webpath.med.utah.edu/INFLHTML/INFL045.html"
+  ],
+  "MI": [
+   "WebPath · Myocardial injury",
+   "https://webpath.med.utah.edu/CVHTML/CV127.html"
+  ],
+  "CNS": [
+   "WebPath · Cerebral infarction",
+   "https://webpath.med.utah.edu/CNSHTML/CNS053.html"
+  ],
+  "A1": [
+   "Robbins and Cotran Atlas of Pathology, 3rd ed., fig. 10-89",
+   ""
+  ],
+  "A2": [
+   "Robbins and Cotran Atlas of Pathology, 3rd ed., fig. 2-35",
+   ""
+  ],
+  "A3": [
+   "Robbins and Cotran Atlas of Pathology, 3rd ed., fig. 7-137",
+   ""
+  ]
+ },
+ "records": [
+  {
+   "id": "he",
+   "group": "Stain & preparation",
+   "name": "Haematoxylin · basophilia",
+   "look": "Blue to violet signal. The mordant–haematein complex binds anionic sites, especially in nucleic acids.",
+   "place": "Compare nuclear chromatin with RNA-rich cytoplasm in a secretory cell.",
+   "trap": "A blue region need not be a nucleus. Check the cell boundary and the stain first.",
+   "refs": [
+    "HE",
+    "N"
+   ]
+  },
+  {
+   "id": "eo",
+   "group": "Stain & preparation",
+   "name": "Eosin · eosinophilia",
+   "look": "Eosin is an acidic dye that colours many protein-rich structures pink to red.",
+   "place": "Look at muscle cytoplasm, extracellular collagen bundles and haemoglobin in red cells.",
+   "trap": "Pink alone cannot separate matrix, muscle and red cells. Trace the edges and find the nuclei.",
+   "refs": [
+    "HE",
+    "M",
+    "CT"
+   ]
+  },
+  {
+   "id": "chr",
+   "group": "Stain & preparation",
+   "name": "Nuclei · chromatin",
+   "look": "Open euchromatin looks relatively pale. Condensed heterochromatin appears as dark clumps. Look for a distinct nucleolus.",
+   "place": "Compare cells in the same well-focused field. Record position, number, outline and texture.",
+   "trap": "Normal nuclei vary in darkness. A section may miss a nucleus, and mature human red cells lack one.",
+   "refs": [
+    "N",
+    "B"
+   ]
+  },
+  {
+   "id": "nc",
+   "group": "Stain & preparation",
+   "name": "Nucleus-to-cytoplasm ratio",
+   "look": "Estimate how much of one complete cell profile is nucleus versus remaining cytoplasm. Note a thin rim or a broad cuff.",
+   "place": "Compare a small lymphocyte with a monocyte on the same film.",
+   "trap": "A high N:C ratio also occurs in normal cells. Skip the estimate when cell borders overlap or are missing.",
+   "refs": [
+    "B",
+    "N"
+   ]
+  },
+  {
+   "id": "fatprep",
+   "group": "Stain & preparation",
+   "name": "Lipid extraction",
+   "look": "Routine paraffin processing dissolves much neutral lipid, leaving optically clear spaces.",
+   "place": "In white fat, a single droplet had already displaced the nucleus before processing.",
+   "trap": "Mucin, lumina, tears and lipid can all look white. Identify the boundary and the neighbouring tissue.",
+   "refs": [
+    "AD",
+    "STE"
+   ]
+  },
+  {
+   "id": "boneprep",
+   "group": "Stain & preparation",
+   "name": "Bone · decalcified section",
+   "look": "After mineral removal, organic matrix can stain pink on H&E. Look for cells within small lacunae.",
+   "place": "Trace lamellae in compact bone or trabeculae bordering marrow spaces.",
+   "trap": "Bone has no universal black-and-white appearance. Check preparation and stain.",
+   "refs": [
+    "BO",
+    "GR"
+   ]
+  },
+  {
+   "id": "ground",
+   "group": "Stain & preparation",
+   "name": "Bone · ground section",
+   "look": "Lacunae and fine radiating canaliculi can look black against pale mineralised matrix.",
+   "place": "Look for concentric rings surrounding a central canal. India ink can accentuate the connected spaces.",
+   "trap": "Dark profiles here can represent spaces left by cells. Do not count them as purple nuclei.",
+   "refs": [
+    "GR"
+   ]
+  },
+  {
+   "id": "film",
+   "group": "Stain & preparation",
+   "name": "Peripheral blood film",
+   "look": "Romanowsky-type stains such as Wright–Giemsa or Leishman give a different palette from H&E. Red cells often look salmon pink.",
+   "place": "Find a thin area where red cells are mostly separate. Compare neighbouring white cells and platelets.",
+   "trap": "Thick zones obscure central pallor. The feathered edge can distort shapes. Avoid inferring a stain from hue alone.",
+   "refs": [
+    "B",
+    "SM"
+   ]
+  },
+  {
+   "id": "density",
+   "group": "Stain & preparation",
+   "name": "Cellularity at one scale",
+   "look": "Compare the number and spacing of intact nuclei within like-sized fields of the same compartment.",
+   "place": "Check several non-overlapping fields at the same objective. Record whether cells are diffuse, clustered or layered.",
+   "trap": "A dark fold, a thicker section or extra matrix changes apparent density. Purple area is a poor substitute for a count.",
+   "refs": [
+    "HE",
+    "N",
+    "CT"
+   ]
+  },
+  {
+   "id": "planes",
+   "group": "Stain & preparation",
+   "name": "Plane of section",
+   "look": "The same tube may appear circular, oval or elongated. A projection cut across may look like a ring.",
+   "place": "Trace the lining and determine which side of it faces a free surface.",
+   "trap": "An oblique cut can exaggerate wall thickness or create apparent layers. Check adjacent profiles.",
+   "refs": [
+    "E",
+    "GI",
+    "U"
+   ]
+  },
+  {
+   "id": "rbc",
+   "group": "Blood film",
+   "name": "Mature erythrocyte · RBC",
+   "look": "Anucleate biconcave disc. A typical face-on film profile has a pink rim and central pallor about a third of its diameter.",
+   "place": "Use nearby well-spread red cells as a relative size reference.",
+   "trap": "A pale centre is a thinner part of the cell. It is neither a nucleus nor a hole.",
+   "refs": [
+    "B",
+    "SM"
+   ]
+  },
+  {
+   "id": "hypo",
+   "group": "Blood film",
+   "name": "Hypochromic red cell",
+   "look": "A wider zone of central pallor leaves a relatively thin coloured rim.",
+   "place": "Compare several cells in a thin, evenly stained part of the film.",
+   "trap": "Assess pallor separately from size. Small cells are not automatically hypochromic.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "micro",
+   "group": "Blood film",
+   "name": "Microcyte and macrocyte",
+   "look": "Red cells appear smaller or larger than the local reference population. Mixed sizes give anisocytosis.",
+   "place": "Compare many non-overlapping cells in one plane at the same scale.",
+   "trap": "An uncalibrated phone image cannot establish red cell volume. Use indices for quantitative assessment.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "ell",
+   "group": "Blood film",
+   "name": "Elliptocyte or ovalocyte",
+   "look": "The long axis exceeds the short axis. Both ends are usually rounded, with variable central pallor.",
+   "place": "Look across the film for oval to elongated cigar-shaped forms.",
+   "trap": "A true teardrop narrows predominantly at one end. A few oval cells are nonspecific.",
+   "refs": [
+    "B",
+    "EL"
+   ]
+  },
+  {
+   "id": "pencil",
+   "group": "Blood film",
+   "name": "Pencil cell",
+   "look": "A markedly elongated, slender, often hypochromic elliptocyte with near-parallel sides.",
+   "place": "Check the width and both ends alongside a more typical oval cell.",
+   "trap": "Pencil cells overlap with elliptocytes. Treat this as a shape descriptor, never a disease label.",
+   "refs": [
+    "EL",
+    "B"
+   ]
+  },
+  {
+   "id": "tear",
+   "group": "Blood film",
+   "name": "Dacrocyte · teardrop cell",
+   "look": "One end is broad and the opposite end tapers, often to a rounded tip.",
+   "place": "Look for examples pointing in different directions across the film.",
+   "trap": "Multiple very sharp tails pointing the same way suggest smear artefact. Check another area.",
+   "refs": [
+    "TE"
+   ]
+  },
+  {
+   "id": "target",
+   "group": "Blood film",
+   "name": "Target cell · codocyte",
+   "look": "A central island of haemoglobin is surrounded by pallor and an outer coloured rim.",
+   "place": "Look for a repeated bull’s-eye appearance in well-spread areas.",
+   "trap": "Check distribution. Target-like shapes confined to one part of a film can be artefactual.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "sphere",
+   "group": "Blood film",
+   "name": "Spherocyte",
+   "look": "A dense, round red cell lacking the usual central pallor, often with a smaller apparent diameter.",
+   "place": "Compare with discs at the same focus in the monolayer.",
+   "trap": "Overlapping red cells or a thick smear can also hide pallor.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "sickle",
+   "group": "Blood film",
+   "name": "Sickle-shaped red cell",
+   "look": "Elongated, curved and often pointed at both ends, with dense staining.",
+   "place": "Follow the curve and compare with smooth-ended elliptocytes.",
+   "trap": "Describe the form. Morphology alone does not establish a haemoglobin genotype.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "schisto",
+   "group": "Blood film",
+   "name": "Schistocyte · fragment",
+   "look": "An irregular red cell fragment with angular edges, helmet shapes or sharp projections.",
+   "place": "Inspect multiple well-spread areas for small broken forms.",
+   "trap": "Separate fragments from intact contracted cells. Clinical reporting requires a standardised review.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "burr",
+   "group": "Blood film",
+   "name": "Echinocyte · burr cell",
+   "look": "Many short projections of similar size, spaced fairly evenly around the cell.",
+   "place": "Scan other fields for the same outline.",
+   "trap": "Preparation artefact can cause crenation. Acanthocytes have more irregular projections.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "acan",
+   "group": "Blood film",
+   "name": "Acanthocyte · spur cell",
+   "look": "Unequal, irregularly spaced projections with variable widths and lengths.",
+   "place": "Compare directly with evenly spiculated echinocytes.",
+   "trap": "Inspect several cells. A folded edge can look like an extra projection.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "stipple",
+   "group": "Blood film",
+   "name": "Basophilic stippling",
+   "look": "Multiple blue granules scattered within a red cell represent aggregates of ribosomal material.",
+   "place": "First trace an intact red cell rim, then inspect the inclusions.",
+   "trap": "A basophil is a whole nucleated white cell. Stain precipitate also occurs between red cells.",
+   "refs": [
+    "B"
+   ]
+  },
+  {
+   "id": "neut",
+   "group": "Blood film",
+   "name": "Segmented neutrophil",
+   "look": "Usually two to five lobes joined by thin chromatin strands, with pale cytoplasm and fine granules.",
+   "place": "Trace the connections across a single cell outline.",
+   "trap": "Coarse orange-red granules favour an eosinophil. Superimposed cells may simulate lobes.",
+   "refs": [
+    "B",
+    "SM"
+   ]
+  },
+  {
+   "id": "band",
+   "group": "Blood film",
+   "name": "Band neutrophil",
+   "look": "A curved or horseshoe-shaped nucleus retains a substantial continuous bridge of chromatin.",
+   "place": "Check for fine segmented connections before describing a band form.",
+   "trap": "A monocyte tends to have looser chromatin and more grey-blue cytoplasm. Borderline forms need review.",
+   "refs": [
+    "B",
+    "SM"
+   ]
+  },
+  {
+   "id": "eos",
+   "group": "Blood film",
+   "name": "Eosinophil",
+   "look": "Usually bilobed, with conspicuous coarse orange or red cytoplasmic granules.",
+   "place": "Follow both lobes and the granule-filled cytoplasm inside the same cell.",
+   "trap": "Granule colour and size help distinguish a two-lobed neutrophil. Staining varies.",
+   "refs": [
+    "SM",
+    "B"
+   ]
+  },
+  {
+   "id": "baso",
+   "group": "Blood film",
+   "name": "Basophil",
+   "look": "Large deep blue-violet granules can obscure a lobed nucleus. The nucleus is present.",
+   "place": "Look for granules across the cell, including over the nuclear outline.",
+   "trap": "A small lymphocyte has a relatively continuous block of dense chromatin and a thin cytoplasmic rim.",
+   "refs": [
+    "SM",
+    "B"
+   ]
+  },
+  {
+   "id": "lym",
+   "group": "Blood film",
+   "name": "Small lymphocyte",
+   "look": "Round, densely clumped nucleus with a narrow rim of blue cytoplasm and high N:C ratio.",
+   "place": "Check for a smooth border and a visible rim at one edge.",
+   "trap": "Some lymphocytes are larger or granular. A dark dot alone could be a platelet or debris.",
+   "refs": [
+    "B",
+    "SM"
+   ]
+  },
+  {
+   "id": "mono",
+   "group": "Blood film",
+   "name": "Monocyte",
+   "look": "Folded or kidney-shaped nucleus, finer chromatin and abundant grey-blue cytoplasm, sometimes vacuolated.",
+   "place": "Compare size and texture with neighbouring lymphocytes.",
+   "trap": "A band neutrophil generally has more condensed chromatin and finer pink-tan granules.",
+   "refs": [
+    "B",
+    "SM"
+   ]
+  },
+  {
+   "id": "plt",
+   "group": "Blood film",
+   "name": "Platelet",
+   "look": "Tiny anucleate cytoplasmic fragment with central purple granules, much smaller than most red cells.",
+   "place": "Find free fragments between red cells and check for clumps.",
+   "trap": "An overlying platelet may mimic a red cell inclusion. Inspect nearby free platelets.",
+   "refs": [
+    "B",
+    "SM"
+   ]
+  },
+  {
+   "id": "adip",
+   "group": "Tissue cells",
+   "name": "White adipocyte",
+   "look": "Large polygonal clear profile with a thin cytoplasmic rim. A flattened peripheral nucleus may be visible.",
+   "place": "Packed profiles form a honeycomb interrupted by delicate septa and capillaries.",
+   "trap": "The clear area lies inside one cell. A duct shows a ring of separate epithelial cells. Many sections miss the nucleus.",
+   "refs": [
+    "AD",
+    "CT"
+   ]
+  },
+  {
+   "id": "fibro",
+   "group": "Tissue cells",
+   "name": "Fibroblast or fibrocyte",
+   "look": "Slender spindle-shaped cell, often recognised chiefly by an elongated nucleus. Active forms may look plumper.",
+   "place": "Follow scattered nuclei along wavy collagen bundles.",
+   "trap": "Smooth muscle tends to have more closely packed central nuclei and more cellular pink bundles.",
+   "refs": [
+    "CT",
+    "M"
+   ]
+  },
+  {
+   "id": "macro",
+   "group": "Tissue cells",
+   "name": "Macrophage",
+   "look": "Relatively large cell with a rounded or indented nucleus and ample, sometimes foamy or debris-filled cytoplasm.",
+   "place": "Look in connective tissue or within air spaces. Contents depend on location.",
+   "trap": "Shape alone may be insufficient to establish lineage. Distinguish ingested pigment from nuclear material.",
+   "refs": [
+    "CT",
+    "R",
+    "CON"
+   ]
+  },
+  {
+   "id": "plasma",
+   "group": "Tissue cells",
+   "name": "Plasma cell",
+   "look": "Eccentric round nucleus with coarse peripheral chromatin, basophilic cytoplasm and a pale perinuclear hof.",
+   "place": "Look between glands in mucosal connective tissue.",
+   "trap": "A resting small lymphocyte usually has much less cytoplasm and lacks a conspicuous hof.",
+   "refs": [
+    "CT",
+    "LY"
+   ]
+  },
+  {
+   "id": "mast",
+   "group": "Tissue cells",
+   "name": "Mast cell",
+   "look": "Oval connective tissue cell with cytoplasmic granules and a usually round to oval nucleus.",
+   "place": "Often close to small vessels. Granules are more conspicuous with suitable special stains.",
+   "trap": "A basophil is a circulating granulocyte. Routine H&E may be insufficient for a confident distinction.",
+   "refs": [
+    "CT",
+    "SM"
+   ]
+  },
+  {
+   "id": "endo",
+   "group": "Tissue cells",
+   "name": "Endothelial cell",
+   "look": "Very thin cell with a flattened elongated nucleus that may bulge slightly into a lumen.",
+   "place": "Trace the innermost lining of a vessel. Profiles may be separated by long nearly invisible stretches of cytoplasm.",
+   "trap": "A flat lining also occurs in lymphatics, alveoli and thin renal limbs. Check contents, location and wall.",
+   "refs": [
+    "V",
+    "R",
+    "U"
+   ]
+  },
+  {
+   "id": "gob",
+   "group": "Tissue cells",
+   "name": "Goblet cell",
+   "look": "Pale apical mucin expands the cell above a compressed basal nucleus.",
+   "place": "Scattered among columnar epithelial cells in bowel and larger conducting airways.",
+   "trap": "Look for a shared free surface. White fat occurs in clusters outside that epithelial row.",
+   "refs": [
+    "GI",
+    "R",
+    "E"
+   ]
+  },
+  {
+   "id": "enter",
+   "group": "Tissue cells",
+   "name": "Enterocyte",
+   "look": "Tall cell with an oval basal nucleus and a fine apical brush border.",
+   "place": "A single row covers small intestinal villi, interrupted by goblet cells.",
+   "trap": "Long distinct cilia and nuclei at many heights favour airway epithelium. Brush borders may need higher power.",
+   "refs": [
+    "GI",
+    "E",
+    "R"
+   ]
+  },
+  {
+   "id": "paneth",
+   "group": "Tissue cells",
+   "name": "Paneth cell",
+   "look": "Strongly eosinophilic coarse granules at the apical end and a basal nucleus.",
+   "place": "Look at the base of small intestinal crypts.",
+   "trap": "An eosinophil is a free granulocyte. Paneth cells are part of a glandular epithelial row.",
+   "refs": [
+    "GI",
+    "SM"
+   ]
+  },
+  {
+   "id": "parietal",
+   "group": "Tissue cells",
+   "name": "Gastric parietal cell",
+   "look": "Large rounded or pyramidal cell with pink cytoplasm and a relatively central round nucleus.",
+   "place": "Scattered among other cells in fundic glands, especially in the upper and middle parts.",
+   "trap": "Chief cells are more basophilic basally and predominate deeper in these glands.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "chief",
+   "group": "Tissue cells",
+   "name": "Gastric chief cell",
+   "look": "Basal cytoplasm rich in rough endoplasmic reticulum appears blue, with more apical secretory granules.",
+   "place": "Concentrated toward the base of fundic glands.",
+   "trap": "Check the surrounding gastric pits and parietal cells before calling the field pancreatic acini.",
+   "refs": [
+    "GI",
+    "X"
+   ]
+  },
+  {
+   "id": "serous",
+   "group": "Tissue cells",
+   "name": "Serous acinar cell",
+   "look": "Pyramidal cell with rounded basal nucleus, blue basal cytoplasm and apical secretory granules.",
+   "place": "Wedge-shaped cells converge on a very small lumen in a secretory end piece.",
+   "trap": "A duct generally shows a more conspicuous lumen and a regular epithelial ring without this granule pattern.",
+   "refs": [
+    "X"
+   ]
+  },
+  {
+   "id": "mucous",
+   "group": "Tissue cells",
+   "name": "Mucous acinar cell",
+   "look": "Pale or frothy cytoplasm with a flattened nucleus near the base.",
+   "place": "Pale secretory end pieces cluster in gland lobules near ducts.",
+   "trap": "Mucus occupies an epithelial cell within a gland. Look for a shared lumen and neighbouring acini before calling fat.",
+   "refs": [
+    "X",
+    "AD"
+   ]
+  },
+  {
+   "id": "hep",
+   "group": "Tissue cells",
+   "name": "Hepatocyte",
+   "look": "Large polygonal cell with granular pink cytoplasm, a round central nucleus and sometimes two nuclei.",
+   "place": "Plates border narrow branching sinusoidal spaces.",
+   "trap": "Large vacuoles may displace nuclei. Look for the residual plate arrangement and portal structures.",
+   "refs": [
+    "LI",
+    "STE"
+   ]
+  },
+  {
+   "id": "chond",
+   "group": "Tissue cells",
+   "name": "Chondrocyte",
+   "look": "Rounded cell in a lacuna surrounded by cartilage matrix.",
+   "place": "Pairs or small isogenous groups often share a darker territory of matrix.",
+   "trap": "A halo can reflect shrinkage. Search for matrix between lacunae instead of a common epithelial lumen.",
+   "refs": [
+    "BO"
+   ]
+  },
+  {
+   "id": "osteo",
+   "group": "Tissue cells",
+   "name": "Osteocyte",
+   "look": "Small cell within a lacuna in mineralised bone matrix, best assessed in suitably prepared sections.",
+   "place": "Lacunae follow lamellae, sometimes forming concentric rings.",
+   "trap": "In a ground section a dark lacuna can be empty. Identify the preparation first.",
+   "refs": [
+    "BO",
+    "GR"
+   ]
+  },
+  {
+   "id": "oblast",
+   "group": "Tissue cells",
+   "name": "Osteoblast",
+   "look": "Cuboidal, often basophilic bone-forming cell with one nucleus.",
+   "place": "Look for rows along an active bone surface bordering osteoid.",
+   "trap": "Osteocytes are embedded deeper in matrix. A row alone does not imply a duct.",
+   "refs": [
+    "BO"
+   ]
+  },
+  {
+   "id": "oclast",
+   "group": "Tissue cells",
+   "name": "Osteoclast",
+   "look": "Large multinucleated cell with ample pink cytoplasm.",
+   "place": "Look for a shallow resorption bay at a bone surface.",
+   "trap": "Multinucleation alone is nonspecific. Confirm its relationship to bone.",
+   "refs": [
+    "BO"
+   ]
+  },
+  {
+   "id": "smooth",
+   "group": "Tissue cells",
+   "name": "Smooth muscle cell",
+   "look": "Spindle-shaped, with a central blunt-ended cigar nucleus and pink cytoplasm without visible striations.",
+   "place": "Longitudinal bundles run parallel or interlace. Cross sections show variable diameters, some without a nucleus.",
+   "trap": "Collagen bundles are wavier and often much less cellular. Check a second orientation.",
+   "refs": [
+    "M",
+    "CT"
+   ]
+  },
+  {
+   "id": "skeletal",
+   "group": "Tissue cells",
+   "name": "Skeletal muscle fibre",
+   "look": "Long eosinophilic fibre with many peripheral nuclei. Cross striations can be visible longitudinally.",
+   "place": "Parallel fibres form fascicles. Cross sections are polygonal with thin connective tissue partitions.",
+   "trap": "Cardiac myocytes branch and usually have central nuclei. Striations can be faint in either.",
+   "refs": [
+    "M"
+   ]
+  },
+  {
+   "id": "cardiac",
+   "group": "Tissue cells",
+   "name": "Cardiac myocyte",
+   "look": "Striated branching pink cell, usually one central nucleus, sometimes two.",
+   "place": "Look for end-to-end junctions or intercalated discs and capillaries between fibres.",
+   "trap": "Disc visibility varies. Check branching and nuclear position together.",
+   "refs": [
+    "M",
+    "V"
+   ]
+  },
+  {
+   "id": "neuron",
+   "group": "Tissue cells",
+   "name": "Neuron",
+   "look": "Large soma, often a pale nucleus with a prominent nucleolus, and basophilic Nissl substance in the cytoplasm.",
+   "place": "Look for emerging processes among smaller glial nuclei in neuropil. Some neurons appear stellate or pyramidal.",
+   "trap": "Cut processes can disappear. Star shape alone does not identify a neuron or astrocyte.",
+   "refs": [
+    "NE"
+   ]
+  },
+  {
+   "id": "glia",
+   "group": "Tissue cells",
+   "name": "Glial profiles",
+   "look": "Small relatively dark nuclei may stand out against neuropil, with little visible cytoplasm.",
+   "place": "Compare with larger neuronal cell bodies and with nuclei along capillaries.",
+   "trap": "Routine H&E does not reliably reveal all glial processes or distinguish every subtype.",
+   "refs": [
+    "NE"
+   ]
+  },
+  {
+   "id": "four",
+   "group": "Architecture",
+   "name": "Four basic tissue types",
+   "look": "Epithelium forms cohesive linings and glands. Connective tissue supports cells in matrix. Muscle forms contractile bundles. Nervous tissue contains neurons and supporting cells.",
+   "place": "Several types coexist in one organ. Name the tissue on each side of a boundary.",
+   "trap": "Mucosa, submucosa, muscularis externa and serosa or adventitia are layers of the gut wall. Each can contain multiple tissues.",
+   "refs": [
+    "E",
+    "CT",
+    "M",
+    "NE",
+    "GI"
+   ]
+  },
+  {
+   "id": "squamous",
+   "group": "Architecture",
+   "name": "Simple squamous lining",
+   "look": "One thin sheet, flattened nuclei and very little visible cytoplasm.",
+   "place": "Look along a capillary, an alveolar surface or the parietal layer of Bowman’s capsule.",
+   "trap": "The organ and the contents of the space determine what the sheet lines.",
+   "refs": [
+    "E",
+    "V",
+    "R",
+    "U"
+   ]
+  },
+  {
+   "id": "cube",
+   "group": "Architecture",
+   "name": "Simple cuboidal lining",
+   "look": "One row of roughly square profiles, with round, often central nuclei.",
+   "place": "Trace several cells around a small duct, renal tubule or thyroid follicle.",
+   "trap": "Cell height varies with function and cutting angle. A circular profile does not specify the organ.",
+   "refs": [
+    "E",
+    "X",
+    "U",
+    "EN"
+   ]
+  },
+  {
+   "id": "column",
+   "group": "Architecture",
+   "name": "Simple columnar lining",
+   "look": "One row of taller-than-wide cells, often with oval nuclei toward the base.",
+   "place": "Look for a free apical border, mucin, microvilli or cilia and underlying connective tissue.",
+   "trap": "A tangential cut may suggest several layers. Find a perpendicular section.",
+   "refs": [
+    "E",
+    "GI"
+   ]
+  },
+  {
+   "id": "pseudo",
+   "group": "Architecture",
+   "name": "Pseudostratified epithelium",
+   "look": "Nuclei form a staggered row. All cells touch the basement membrane, only some reach the surface.",
+   "place": "Look for cilia and goblet cells in conducting airways.",
+   "trap": "The epididymis also has pseudostratified lining, with stereocilia and often luminal sperm.",
+   "refs": [
+    "E",
+    "R",
+    "MR"
+   ]
+  },
+  {
+   "id": "strat",
+   "group": "Architecture",
+   "name": "Stratified squamous epithelium",
+   "look": "Multiple layers with flattened superficial cells over more cuboidal basal cells.",
+   "place": "An anucleate keratin surface favours skin. Oesophageal surface cells retain nuclei.",
+   "trap": "Classify using the surface, even if the deep layer appears columnar.",
+   "refs": [
+    "E",
+    "SK",
+    "GI"
+   ]
+  },
+  {
+   "id": "uro",
+   "group": "Architecture",
+   "name": "Urothelium · transitional epithelium",
+   "look": "Several layers with large superficial umbrella cells, sometimes binucleate and dome-shaped.",
+   "place": "Follow the folds of ureter or urinary bladder over a muscular wall.",
+   "trap": "Distension flattens the surface. A star-shaped lumen on its own is insufficient.",
+   "refs": [
+    "U",
+    "E"
+   ]
+  },
+  {
+   "id": "duct",
+   "group": "Architecture",
+   "name": "Excretory duct",
+   "look": "A true lumen shared by a continuous ring of epithelial cells, often cuboidal or columnar with distinct round to oval nuclei.",
+   "place": "Look for surrounding secretory acini or a duct within a connective tissue septum. Larger ducts can be stratified.",
+   "trap": "Inspect the innermost row. A muscular vessel may have a thick outer wall yet a flat endothelial lining.",
+   "refs": [
+    "X",
+    "PAR",
+    "V"
+   ]
+  },
+  {
+   "id": "vessel",
+   "group": "Architecture",
+   "name": "Blood vessel",
+   "look": "Flattened endothelial nuclei line a lumen. Red cells support the interpretation but can be absent.",
+   "place": "Check for a vessel course, concentric smooth muscle or a thin, collapsed wall. Capillaries have little wall beyond endothelium.",
+   "trap": "A duct has a more substantial epithelial lining. Thin renal limbs and lymphatics can resemble capillaries.",
+   "refs": [
+    "V",
+    "U",
+    "X"
+   ]
+  },
+  {
+   "id": "artery",
+   "group": "Architecture",
+   "name": "Muscular artery",
+   "look": "Usually a relatively regular lumen with a substantial concentric smooth muscle media and sometimes a wavy internal elastic lamina.",
+   "place": "Compare with a neighbouring vein in the same bundle.",
+   "trap": "An oblique cut exaggerates thickness. A duct lacks this combination of flat intima and organised media.",
+   "refs": [
+    "V"
+   ]
+  },
+  {
+   "id": "vein",
+   "group": "Architecture",
+   "name": "Vein or venule",
+   "look": "Often a wider, irregular or collapsed lumen with a thinner media relative to calibre.",
+   "place": "Find the flattened inner lining, then compare the outer connective tissue with a nearby artery.",
+   "trap": "A collapsed shape is nonspecific. Small veins and lymphatics may be hard to separate.",
+   "refs": [
+    "V",
+    "LY"
+   ]
+  },
+  {
+   "id": "lymphatic",
+   "group": "Architecture",
+   "name": "Lymphatic channel",
+   "look": "Thin endothelial lining around a frequently irregular pale space. Valves may be visible in larger channels.",
+   "place": "Check the surrounding connective tissue for companion vessels.",
+   "trap": "Absence of red cells is weak evidence. Tissue clefts lack a convincing continuous lining.",
+   "refs": [
+    "LY",
+    "V"
+   ]
+  },
+  {
+   "id": "pct",
+   "group": "Architecture",
+   "name": "Proximal convoluted tubule · PCT",
+   "look": "Tall cuboidal cells with granular pink cytoplasm and a prominent brush border that often makes the lumen look fuzzy.",
+   "place": "Look among crowded tubules in the renal cortex near renal corpuscles.",
+   "trap": "A poor preparation can lose the brush border. Compare with multiple clearer distal profiles.",
+   "refs": [
+    "U",
+    "K"
+   ]
+  },
+  {
+   "id": "dct",
+   "group": "Architecture",
+   "name": "Distal convoluted tubule · DCT",
+   "look": "Lower cuboidal cells lacking a prominent brush border, often with a cleaner lumen and more visible nuclei per profile.",
+   "place": "Seek cortical context and compare nearby proximal tubules at the same scale.",
+   "trap": "A clear lumen alone does not exclude a collecting duct. Check cell boundaries and the local arrangement.",
+   "refs": [
+    "U",
+    "K"
+   ]
+  },
+  {
+   "id": "collect",
+   "group": "Architecture",
+   "name": "Collecting duct",
+   "look": "Relatively regular open lumen with cuboidal to columnar cells, often pale with distinct lateral borders.",
+   "place": "Seek straight parallel profiles in medullary rays or medulla, increasing in calibre toward the papilla.",
+   "trap": "Do not call every kidney tube a duct. Thin limbs are squamous and proximal tubules have a brush border.",
+   "refs": [
+    "U",
+    "K"
+   ]
+  },
+  {
+   "id": "corpus",
+   "group": "Architecture",
+   "name": "Renal corpuscle and glomerulus",
+   "look": "A tuft of capillary loops lies inside Bowman’s capsule with a pale urinary space around it.",
+   "place": "Look among cortical tubules. Trace the thin parietal wall outside the tuft.",
+   "trap": "The glomerulus is the tuft. The entire tuft, space and capsule form the corpuscle. An empty gland lacks this nested structure.",
+   "refs": [
+    "K",
+    "U"
+   ]
+  },
+  {
+   "id": "acini",
+   "group": "Architecture",
+   "name": "Acini and follicles",
+   "look": "Secretory acini form small groups of cells directed toward tiny lumina. Thyroid follicles enclose conspicuous colloid.",
+   "place": "Follow several units to look for a duct system, lobules or variable-sized closed follicles.",
+   "trap": "A round profile can also be a tubule. Check luminal contents and the rest of the field.",
+   "refs": [
+    "X",
+    "EN"
+   ]
+  },
+  {
+   "id": "collagen",
+   "group": "Architecture",
+   "name": "Wavy or criss-cross collagen",
+   "look": "Long pink extracellular fibres with sparse, thin nuclei. Parallel waves suggest dense regular tissue.",
+   "place": "Interwoven bundles in different directions suggest dense irregular connective tissue, as in dermis.",
+   "trap": "Compare nuclear spacing with the densely cellular fascicles of smooth muscle. Collagen can stain strongly pink.",
+   "refs": [
+    "CT",
+    "SK",
+    "M"
+   ]
+  },
+  {
+   "id": "cart",
+   "group": "Architecture",
+   "name": "Hyaline cartilage",
+   "look": "Glassy matrix, often blue-purple near lacunae, with isolated cells and small groups.",
+   "place": "Look for a border with perichondrium where present and for adjacent structures such as airway glands.",
+   "trap": "Elastic cartilage has a fibre network often better seen with special stains. Bone shows lamellae or trabeculae.",
+   "refs": [
+    "BO",
+    "R"
+   ]
+  },
+  {
+   "id": "osteon",
+   "group": "Architecture",
+   "name": "Osteon · compact bone",
+   "look": "Concentric lamellae surround a central vascular canal with small elongated lacunae in successive rings.",
+   "place": "Look for adjacent osteons and fragments of older lamellae.",
+   "trap": "A gland has a cellular lining at its lumen. An osteon is mostly organised matrix.",
+   "refs": [
+    "BO",
+    "GR"
+   ]
+  },
+  {
+   "id": "nerve",
+   "group": "Architecture",
+   "name": "Peripheral nerve fascicle",
+   "look": "Wavy parallel fibres in long section. Cross sections may have many small clear myelin rings around dots.",
+   "place": "Seek a perineurial boundary around a bundle, with larger connective tissue partitions between bundles.",
+   "trap": "Tendon also looks wavy but lacks the same fascicle boundary and numerous small axon profiles.",
+   "refs": [
+    "NE",
+    "CT"
+   ]
+  },
+  {
+   "id": "mucosa",
+   "group": "Architecture",
+   "name": "GI wall · mucosa",
+   "look": "Luminal epithelium, cellular lamina propria and a thin muscularis mucosae where present.",
+   "place": "Start at the lumen and follow glands, pits, villi or stratified epithelium down to the thin muscle band.",
+   "trap": "The muscularis mucosae is distinct from the thick propulsive muscle farther out.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "submuc",
+   "group": "Architecture",
+   "name": "GI wall · submucosa",
+   "look": "Connective tissue with larger vessels, nerves and, in selected regions, glands.",
+   "place": "Find it between muscularis mucosae and muscularis externa. Duodenal glands are a useful landmark.",
+   "trap": "Distinguish glands below the muscularis mucosae from crypts within the mucosa.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "externa",
+   "group": "Architecture",
+   "name": "GI wall · muscularis externa",
+   "look": "Typically inner circular and outer longitudinal smooth muscle with a myenteric plexus between.",
+   "place": "Check for the change in fibre orientation. The stomach may have an additional oblique layer.",
+   "trap": "The oesophagus varies in muscle type by level. Avoid inferring the layer from fibre direction alone.",
+   "refs": [
+    "GI",
+    "M"
+   ]
+  },
+  {
+   "id": "outer",
+   "group": "Architecture",
+   "name": "GI wall · serosa or adventitia",
+   "look": "Serosa has a thin mesothelial covering on connective tissue. Adventitia blends into neighbouring structures.",
+   "place": "Inspect the outside edge at low power and confirm a surface lining if preserved.",
+   "trap": "Mesothelium lines a serosal surface. Endothelium lines a vascular lumen. A torn edge can lose its surface cells.",
+   "refs": [
+    "GI",
+    "E",
+    "V"
+   ]
+  },
+  {
+   "id": "villus",
+   "group": "Architecture",
+   "name": "Villus versus intestinal crypt",
+   "look": "A villus projects into the lumen with connective tissue inside. A crypt invaginates around an internal lumen.",
+   "place": "On a transverse cut, ask whether apical surfaces face outward or inward. Find a neighbouring longitudinal example.",
+   "trap": "A cross-cut villus can mimic a gland in outline. Focus on what occupies the centre.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "kidney",
+   "group": "Organs",
+   "name": "Kidney · cortex and medulla",
+   "look": "Cortex contains renal corpuscles amid convoluted tubules. Medulla shows mainly straight tubules, thin limbs, collecting ducts and vessels.",
+   "place": "Find a glomerular tuft first, then compare brush borders and nuclear spacing in nearby tubular rings.",
+   "trap": "A field without a glomerulus can still be cortical, especially in a medullary ray. Survey more than one area.",
+   "refs": [
+    "K",
+    "U"
+   ]
+  },
+  {
+   "id": "ureter",
+   "group": "Organs",
+   "name": "Ureter",
+   "look": "A folded mucosa with urothelium can give a stellate lumen within a thick irregular muscle wall.",
+   "place": "Check superficial umbrella cells and the surrounding smooth muscle. Look for an outer adventitia.",
+   "trap": "The vas deferens may also look star-shaped. Its lining is pseudostratified with stereocilia and its muscle wall is very thick.",
+   "refs": [
+    "U",
+    "MR"
+   ]
+  },
+  {
+   "id": "lung",
+   "group": "Organs",
+   "name": "Lung",
+   "look": "Interconnected thin-walled alveolar air spaces give a lace-like pattern. Bronchioles and vessels travel together.",
+   "place": "Look for capillaries in the septa and a bronchiole with an epithelial lining and muscle.",
+   "trap": "Adipose has separate intracellular spaces in lobules. Alveoli share thin septa and open into larger passages.",
+   "refs": [
+    "R",
+    "AD"
+   ]
+  },
+  {
+   "id": "trachea",
+   "group": "Organs",
+   "name": "Trachea",
+   "look": "Respiratory epithelium above seromucous glands and a large arc of hyaline cartilage.",
+   "place": "Confirm cilia, goblet cells and posterior smooth muscle where included.",
+   "trap": "Bronchi in lung have cartilage plates and surrounding parenchyma. Bronchioles lack cartilage and submucosal glands.",
+   "refs": [
+    "R"
+   ]
+  },
+  {
+   "id": "oes",
+   "group": "Organs",
+   "name": "Oesophagus",
+   "look": "Nonkeratinised stratified squamous lining over a layered muscular wall. Submucosal glands may be present.",
+   "place": "Follow the surface to distinguish the mucosa from the deeper muscle coats.",
+   "trap": "Skin has keratin and often appendages. Oesophageal muscle composition varies by level.",
+   "refs": [
+    "GI",
+    "SK"
+   ]
+  },
+  {
+   "id": "stomach",
+   "group": "Organs",
+   "name": "Stomach · body or fundus",
+   "look": "Surface pits lead to tightly packed long gastric glands without ordinary small intestinal villi.",
+   "place": "Seek pink parietal cells and basally blue chief cells at different gland depths.",
+   "trap": "Pylorus has deeper pits with shorter mucous glands. Look at pit-to-gland proportions in a perpendicular section.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "duo",
+   "group": "Organs",
+   "name": "Duodenum",
+   "look": "Finger or leaf-like villi above crypts, with pale Brunner glands characteristically in the submucosa.",
+   "place": "Locate muscularis mucosae, then confirm the glands are beneath it.",
+   "trap": "A superficial biopsy can omit the submucosa. Their absence in that fragment does not exclude duodenum.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "jej",
+   "group": "Organs",
+   "name": "Jejunum",
+   "look": "Prominent folds and often tall slender villi with intervening crypts.",
+   "place": "Survey a broad field for plicae with submucosal cores and compare villus shape across regions.",
+   "trap": "Absence of Brunner glands and aggregated lymphoid nodules only supports a mid-bowel interpretation. Small samples overlap.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "ile",
+   "group": "Organs",
+   "name": "Ileum",
+   "look": "Villi and crypts, often with more goblet cells and shorter villi distally.",
+   "place": "Look for grouped lymphoid follicles forming Peyer patches in mucosa and submucosa.",
+   "trap": "A single cross-cut villus does not identify the segment. The large bowel normally lacks villi.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "colon",
+   "group": "Organs",
+   "name": "Colon",
+   "look": "A flat luminal surface opens into regular, straight, tightly spaced tubular crypts rich in goblet cells.",
+   "place": "Trace parallel crypts to the muscularis mucosae. Transverse sections resemble rings.",
+   "trap": "A cross-cut villus has a tissue core and outward-facing surface. An oblique colon section may obscure gland parallelism.",
+   "refs": [
+    "GI"
+   ]
+  },
+  {
+   "id": "appendix",
+   "group": "Organs",
+   "name": "Appendix",
+   "look": "A relatively small irregular lumen with colonic-type crypts and conspicuous lymphoid follicles around the wall.",
+   "place": "Look for multiple follicles extending into the submucosa and a continuous outer longitudinal muscle coat.",
+   "trap": "Prominent lymphocytes can be normal. For acute inflammation, examine neutrophils in the muscularis propria.",
+   "refs": [
+    "GI",
+    "APP"
+   ]
+  },
+  {
+   "id": "liver",
+   "group": "Organs",
+   "name": "Liver",
+   "look": "Plates of polygonal cells separated by narrow sinusoids, with central veins and portal tracts.",
+   "place": "In a portal tract compare a large thin-walled portal vein branch, smaller thick-walled artery and cuboidal bile duct.",
+   "trap": "A central vein has converging sinusoids and usually lacks the accompanying duct and artery. A single vessel can mislead.",
+   "refs": [
+    "LI",
+    "V"
+   ]
+  },
+  {
+   "id": "pancreas",
+   "group": "Organs",
+   "name": "Pancreas",
+   "look": "Dark exocrine acini surround scattered paler endocrine islets with many capillaries.",
+   "place": "Seek centroacinar cells or very small ducts within acini, then a pale cluster without a shared lumen.",
+   "trap": "Parotid also has serous acini. Striated ducts favour salivary gland, true endocrine islets favour pancreas.",
+   "refs": [
+    "X",
+    "EN",
+    "PAR"
+   ]
+  },
+  {
+   "id": "thyroid",
+   "group": "Organs",
+   "name": "Thyroid",
+   "look": "Variable round follicles enclose homogeneous, usually pink colloid.",
+   "place": "Trace a single epithelial layer, often cuboidal, next to a rich capillary network.",
+   "trap": "Colloid is extracellular. Renal tubules lack this repeated colloid-filled arrangement.",
+   "refs": [
+    "EN",
+    "U"
+   ]
+  },
+  {
+   "id": "parotid",
+   "group": "Organs",
+   "name": "Parotid gland",
+   "look": "Lobules of predominantly serous acini with conspicuous ducts and sometimes appreciable adipose tissue.",
+   "place": "Look for eosinophilic striated duct cells with basal striations at suitable power.",
+   "trap": "Pancreas has islets and centroacinar cells. Fat alone is unreliable as a separator.",
+   "refs": [
+    "X",
+    "PAR",
+    "EN"
+   ]
+  },
+  {
+   "id": "spleen",
+   "group": "Organs",
+   "name": "Spleen",
+   "look": "Purple islands of white pulp within red pulp rich in blood-filled sinuses and cords.",
+   "place": "Seek an arteriole in white pulp, often eccentric in a follicle.",
+   "trap": "A lymph node has a cortex and medulla with a subcapsular sinus. The spleen lacks this cortical layout.",
+   "refs": [
+    "LY"
+   ]
+  },
+  {
+   "id": "node",
+   "group": "Organs",
+   "name": "Lymph node",
+   "look": "Capsule and subcapsular sinus surround cortical follicles, deeper paracortex and medullary cords and sinuses.",
+   "place": "Follow the outer rim and compare it with the hilum. Secondary follicles have a paler germinal centre.",
+   "trap": "A single follicle can also occur in gut or spleen. Use the whole-organ organisation.",
+   "refs": [
+    "LY"
+   ]
+  },
+  {
+   "id": "skin",
+   "group": "Organs",
+   "name": "Skin",
+   "look": "Keratinised stratified squamous epidermis over wavy, dense irregular dermis.",
+   "place": "Look for hair follicles, sebaceous glands or coiled sweat glands. Thick palm or sole skin has a prominent cornified layer and no follicles.",
+   "trap": "Do not exclude skin because hair is missing. Inspect the superficial keratin and deeper adnexa.",
+   "refs": [
+    "SK"
+   ]
+  },
+  {
+   "id": "cereb",
+   "group": "Organs",
+   "name": "Cerebellum",
+   "look": "Folding cortex with a pale molecular layer, a thin row of large Purkinje neurons and a dense granular layer bordering white matter.",
+   "place": "Trace the three layers around a folium and locate the large cell bodies at the junction.",
+   "trap": "The dense small nuclei here have an orderly location. Darkness alone does not imply inflammation.",
+   "refs": [
+    "NE"
+   ]
+  },
+  {
+   "id": "testis",
+   "group": "Organs",
+   "name": "Testis",
+   "look": "Many seminiferous tubules with several layers of developing germ cells around a lumen.",
+   "place": "Look for small darker spermatids near the lumen and groups of Leydig cells in the interstitium.",
+   "trap": "Epididymal profiles have a more uniform pseudostratified lining with stereocilia, often around luminal sperm.",
+   "refs": [
+    "MR"
+   ]
+  },
+  {
+   "id": "infarct",
+   "group": "Pathology",
+   "name": "Renal infarction · coagulative necrosis",
+   "look": "Start from normal tubules with intact nuclei. In established injury the tubular outlines persist as pink shadows while nuclei fade or disappear.",
+   "place": "Follow a geographic transition from better preserved cortex into affected profiles. Look for a reaction at the edge.",
+   "trap": "Poor fixation or uneven staining can mimic nuclear loss. Compare internal controls. Architecture and timing matter.",
+   "refs": [
+    "INF",
+    "K",
+    "A1"
+   ]
+  },
+  {
+   "id": "mi",
+   "group": "Pathology",
+   "name": "Myocardial infarction · evolving injury",
+   "look": "Compare central nuclei and striations of viable fibres with more eosinophilic fibres showing nuclear and striation loss.",
+   "place": "Look for regional injury, preserved fibre outlines and, at an appropriate stage, neutrophils between damaged fibres.",
+   "trap": "Very early injury can be inconspicuous. A single field cannot date or exclude an infarct.",
+   "refs": [
+    "MI",
+    "M",
+    "A2"
+   ]
+  },
+  {
+   "id": "brain",
+   "group": "Pathology",
+   "name": "Cerebral infarction · liquefaction",
+   "look": "Established cerebral injury may show loss of the normal tissue framework, foamy macrophages and later cavitation.",
+   "place": "Compare with adjacent preserved parenchyma and the reactive margin.",
+   "trap": "Do not require the persistent ghost outlines seen in renal coagulative necrosis. Timing changes the appearance.",
+   "refs": [
+    "CNS",
+    "NE"
+   ]
+  },
+  {
+   "id": "steat",
+   "group": "Pathology",
+   "name": "Hepatic steatosis · fatty change",
+   "look": "Clear vacuoles develop within hepatocytes. A large droplet may flatten and displace a nucleus to the edge.",
+   "place": "Find residual hepatic plates, intervening sinusoids and less affected polygonal cells before interpreting the holes.",
+   "trap": "White adipocytes form lobules. Other vacuolar changes can mimic lipid, and morphology alone does not establish cause.",
+   "refs": [
+    "STE",
+    "LI",
+    "AD"
+   ]
+  },
+  {
+   "id": "acute",
+   "group": "Pathology",
+   "name": "Acute appendicitis",
+   "look": "Find segmented neutrophils infiltrating between smooth muscle fibres of the muscularis propria.",
+   "place": "Orient from crypts to the thick muscle wall. Inspect the depth of inflammation, then the surface and serosa.",
+   "trap": "Lymphoid follicles are normal. Luminal debris or isolated serosal inflammation alone is insufficient for this classic pattern.",
+   "refs": [
+    "APP",
+    "GI",
+    "A3"
+   ]
+  },
+  {
+   "id": "cong",
+   "group": "Pathology",
+   "name": "Pulmonary congestion",
+   "look": "Alveolar septal capillaries are engorged. Oedema or red cells may occupy air spaces. Chronic cases can show brown pigment in macrophages.",
+   "place": "First recognise alveoli, then locate material inside septa versus inside air spaces.",
+   "trap": "Pigment colour alone cannot prove iron or a cardiac cause. Correlate with an iron stain where indicated.",
+   "refs": [
+    "CON",
+    "R"
+   ]
+  },
+  {
+   "id": "gran",
+   "group": "Pathology",
+   "name": "Granuloma with central necrosis",
+   "look": "Aggregates of epithelioid macrophages with or without giant cells can surround granular, poorly cellular central debris.",
+   "place": "Inspect the cellular rim, the necrotic core and surrounding lymphocytes as separate zones.",
+   "trap": "Caseous-looking debris does not identify an organism. A granuloma is distinct from capillary-rich granulation tissue.",
+   "refs": [
+    "GRAN",
+    "REP"
+   ]
+  },
+  {
+   "id": "repair",
+   "group": "Pathology",
+   "name": "Granulation tissue · repair",
+   "look": "Numerous small budding vessels, plump fibroblasts and a loose, often inflamed matrix.",
+   "place": "Look for red cells inside new capillary loops among spindle cells in a healing bed.",
+   "trap": "A granuloma is an aggregate of macrophages. The two terms describe different arrangements.",
+   "refs": [
+    "REP",
+    "GRAN"
+   ]
+  },
+  {
+   "id": "adenoca",
+   "group": "Pathology",
+   "name": "Colorectal adenocarcinoma · teaching pattern",
+   "look": "Compare orderly crypts with crowded irregular glands, loss of polarity and enlarged dark nuclei. Some lumina contain necrotic debris.",
+   "place": "Inspect the deep boundary for haphazard infiltration into abnormal stroma and beyond the muscularis mucosae when sampled.",
+   "trap": "Crowding or dark nuclei alone cannot demonstrate invasion. Orientation, depth and expert review are essential.",
+   "refs": [
+    "CRC",
+    "GI"
+   ]
+  },
+  {
+   "id": "scc",
+   "group": "Pathology",
+   "name": "Keratinising squamous carcinoma · teaching pattern",
+   "look": "Atypical squamous cells in irregular nests can show concentric pink keratin pearls and intercellular bridges.",
+   "place": "Seek the relationship of the nests to adjacent stroma and the surface epithelium if included.",
+   "trap": "Surface keratin is normal in skin. A pink whorl alone cannot establish malignancy, invasion or site.",
+   "refs": [
+    "SCC",
+    "SK"
+   ]
+  }
+ ]
+}
+</script>
+<script type="application/json" id="slideData">
+{
+ "cases": [
+  {
+   "id": "gut",
+   "name": "Cross-cut ileal villi",
+   "tag": "Section plane",
+   "alt": "Many closely packed polygons have a pink outer edge, purple nuclei and a cellular core.",
+   "q": "Which way does the free surface face?",
+   "choices": [
+    "Inwards, towards a central lumen",
+    "Outwards, around a tissue core",
+    "There is no epithelial lining"
+   ],
+   "key": 1,
+   "why": "Each island is a villus cut across. Trace the narrow gaps between islands. The apical surfaces face these gaps, while the nuclei lie closer to the connective tissue in each core.",
+   "trap": "A crypt has the opposite arrangement. Its apical surfaces face a central lumen. The source identifies terminal ileum, but this crop alone would not establish that segment.",
+   "spots": [
+    [
+     "Tissue core",
+     0.48,
+     0.44
+    ],
+    [
+     "Surface borders",
+     0.7,
+     0.33
+    ]
+   ],
+   "topics": [
+    "villus",
+    "ile",
+    "gob",
+    "colon"
+   ],
+   "credit": [
+    "Cross-section histology of small intestinal villi of the terminal ileum",
+    "Mikael Häggström",
+    "zero"
+   ],
+   "prep": "H&E",
+   "link": "https://commons.wikimedia.org/wiki/File:Cross-section_histology_of_small_intestinal_villi_of_the_terminal_ileum.jpg",
+   "file": "gut.jpg"
+  },
+  {
+   "id": "renal",
+   "name": "Renal cortex",
+   "tag": "Normal anatomy",
+   "alt": "Label 1 spans a tuft surrounded by a clear rim. Smaller rings numbered 2 and 3 lie outside it.",
+   "q": "Which landmark places this field in the cortex?",
+   "choices": [
+    "A capillary tuft inside a capsule",
+    "A single circular lumen",
+    "One particularly dark nucleus"
+   ],
+   "key": 0,
+   "why": "Label 1 marks the glomerulus. The tuft, surrounding urinary space and Bowman’s capsule form a renal corpuscle. The neighbouring profiles marked 2 and 3 are proximal and distal tubules respectively.",
+   "trap": "Check several profiles. Brush borders are easier to assess in a well-focused high-power view. A pale centre by itself cannot distinguish tubule from vessel.",
+   "spots": [
+    [
+     "Glomerular tuft",
+     0.36,
+     0.42
+    ],
+    [
+     "Tubular profiles",
+     0.75,
+     0.73
+    ]
+   ],
+   "topics": [
+    "corpus",
+    "pct",
+    "dct",
+    "kidney"
+   ],
+   "partner": "inf",
+   "credit": [
+    "Histology-kidney",
+    "Uwe Gille",
+    "sa3"
+   ],
+   "prep": "Stain unspecified",
+   "link": "https://commons.wikimedia.org/wiki/File:Histology-kidney.jpg",
+   "file": "renal.jpg"
+  },
+  {
+   "id": "inf",
+   "name": "Renal cortical infarction",
+   "tag": "Tissue injury",
+   "alt": "The upper left contains a distinct dark tuft and many violet nuclei. Pink tubular outlines extend to the right.",
+   "q": "What changes across the field from upper left to right?",
+   "choices": [
+    "Tubules become fat lobules",
+    "Every original outline disappears",
+    "Many nuclei fade while tubular outlines remain"
+   ],
+   "key": 2,
+   "why": "Compare the better preserved cortex at upper left with the pink tubular shadows towards the right. The mismatch between retained architecture and lost nuclear detail demonstrates coagulative necrosis in this documented infarct.",
+   "trap": "A photograph with poor contrast can also hide nuclei. Check internal controls, distribution and the reaction at the edge. This kidney pattern does not apply to every organ or stage.",
+   "spots": [
+    [
+     "Preserved cortex",
+     0.25,
+     0.16
+    ],
+    [
+     "Tubular shadows",
+     0.82,
+     0.7
+    ]
+   ],
+   "topics": [
+    "infarct",
+    "kidney",
+    "mi",
+    "brain"
+   ],
+   "partner": "renal",
+   "credit": [
+    "Renal cortical infarction showing coagulative necrosis 4X",
+    "Department of Pathology, Calicut Medical College",
+    "sa4"
+   ],
+   "prep": "H&E · 4×",
+   "link": "https://commons.wikimedia.org/wiki/File:Renal_cortical_infarction_showing_coagulative_necrosis_4X.jpg",
+   "file": "inf.jpg"
+  },
+  {
+   "id": "fat",
+   "name": "White adipose tissue",
+   "tag": "Clear spaces",
+   "alt": "A low-power circular field contains pale lobulated fragments with repeated thin-walled profiles.",
+   "q": "At this resolution, which observation is defensible?",
+   "choices": [
+    "Every nucleus is visible at the edge",
+    "The central fragment has a honeycomb pattern",
+    "Each pale space is a blood vessel"
+   ],
+   "key": 1,
+   "why": "Start inside the large central fragment. The repeated pale profiles fit the lobular arrangement of adipocytes. At higher power, look for a delicate rim of cytoplasm and an occasional flattened peripheral nucleus.",
+   "trap": "The wide gaps between fragments and the dark microscope rim are outside the tissue. This view cannot resolve the nucleus of every cell. Zoom enlarges pixels without creating detail.",
+   "spots": [
+    [
+     "Central fragment",
+     0.47,
+     0.56
+    ],
+    [
+     "Tissue edge",
+     0.59,
+     0.69
+    ]
+   ],
+   "topics": [
+    "adip",
+    "fatprep",
+    "duct",
+    "vessel"
+   ],
+   "partner": "steat",
+   "credit": [
+    "Adipose tissue",
+    "Chalova.lina",
+    "by"
+   ],
+   "prep": "Stain unspecified",
+   "link": "https://commons.wikimedia.org/wiki/File:Adipose_tissue.jpg",
+   "file": "fat.jpg"
+  },
+  {
+   "id": "steat",
+   "name": "Hepatic steatosis",
+   "tag": "Intracellular change",
+   "alt": "Clear vacuoles of several sizes sit among pink granular cell profiles and round purple nuclei.",
+   "q": "What supports fat within hepatocytes in this known liver section?",
+   "choices": [
+    "Vacuoles interrupt broad pink cell profiles",
+    "There are no visible nuclei anywhere",
+    "Each space has its own epithelial lining"
+   ],
+   "key": 0,
+   "why": "Follow the pink cytoplasm around variably sized vacuoles and compare neighbouring cells. A larger droplet may move a hepatocyte nucleus to the periphery. Survey lower power for plates and sinusoids to establish the organ.",
+   "trap": "Normal white fat can also have displaced nuclei. Establish which cells contain the clear spaces before inferring a tissue change. A vacuole alone does not prove lipid.",
+   "spots": [
+    [
+     "Larger vacuoles",
+     0.62,
+     0.3
+    ],
+    [
+     "Residual cytoplasm",
+     0.38,
+     0.61
+    ]
+   ],
+   "topics": [
+    "steat",
+    "hep",
+    "liver",
+    "adip"
+   ],
+   "partner": "fat",
+   "credit": [
+    "Fatty change liver – Lipid steatosis 40X",
+    "Department of Pathology, Calicut Medical College",
+    "sa4"
+   ],
+   "prep": "H&E · 40×",
+   "link": "https://commons.wikimedia.org/wiki/File:Fatty_change_liver_-_Lipid_steatosis_40X.jpg",
+   "file": "steat.jpg"
+  },
+  {
+   "id": "blood",
+   "name": "Peripheral blood film",
+   "tag": "Blood morphology",
+   "alt": "Many small discs and occasional larger purple nucleated profiles. The lower right contains both a round and a segmented dark profile.",
+   "q": "Which comparison best separates the two larger purple cells at lower right?",
+   "choices": [
+    "Only how dark the purple appears",
+    "The total number of red cells in view",
+    "Nuclear lobes, chromatin and the cytoplasmic rim"
+   ],
+   "key": 2,
+   "why": "One cell near the bottom has a round dense nucleus and a narrow cytoplasmic rim. The cell farther right has a lobulated nucleus. Compare the small lymphocyte and neutrophil patterns, then check the granules.",
+   "trap": "A basophil has coarse dark granules that may mask a nucleus. A dark colour alone is insufficient. Red cell shapes and central pallor need a well-spread area and adequate focus.",
+   "spots": [
+    [
+     "Round nucleus",
+     0.7,
+     0.87
+    ],
+    [
+     "Lobed nucleus",
+     0.86,
+     0.8
+    ]
+   ],
+   "topics": [
+    "lym",
+    "neut",
+    "baso",
+    "rbc"
+   ],
+   "credit": [
+    "Peripheral blood smear",
+    "Microrao",
+    "sa4"
+   ],
+   "prep": "Blood film · stain unspecified",
+   "link": "https://commons.wikimedia.org/wiki/File:Peripheral_blood_smear.jpg",
+   "file": "blood.jpg"
+  }
+ ],
+ "licences": {
+  "zero": [
+   "CC0 1.0",
+   "https://creativecommons.org/publicdomain/zero/1.0/"
+  ],
+  "by": [
+   "CC BY 4.0",
+   "https://creativecommons.org/licenses/by/4.0/"
+  ],
+  "sa3": [
+   "CC BY-SA 3.0",
+   "https://creativecommons.org/licenses/by-sa/3.0/"
+  ],
+  "sa4": [
+   "CC BY-SA 4.0",
+   "https://creativecommons.org/licenses/by-sa/4.0/"
+  ]
+ }
+}
+
+</script>
+<script id="geometry">
+function compatible(bank,prep){return bank.filter(ref=>ref.prep===prep);}
+function bound(x,lo,hi){return Math.min(Math.max(x,lo),hi);}
+function filterEntries(rows,group,query){
+  const clean=t=>t.toLowerCase().replace(/haem/g,'hem').replace(/oesoph/g,'esoph').replace(/artefact/g,'artifact').replace(/[^a-z0-9]+/g,' ').trim();
+  const q=clean(query);
+  const words=q.split(' ');
+  const matches=rows.filter(r=>{
+    if(group!=='All' && r.group!==group) return false;
+    const body=clean([r.name,r.look,r.place,r.trap,r.group].join(' '));
+    return words.every(word=>body.includes(word));
+  });
+  const score=r=>{
+    const name=clean(r.name);
+    if(name===q)return 4;
+    if((' '+name+' ').includes(' '+q+' '))return 3;
+    if(name.includes(q))return 2;
+    return words.every(w=>name.includes(w))?1:0;
+  };
+  return q?matches.sort((a,b)=>score(b)-score(a)):matches;
+}
+// Mutually exclusive display-colour bins. No stain unmixing or segmentation.
+function pixelShares(data,n){
+  if(!Number.isInteger(n)||n<2||data.length!==4*n*n)throw new RangeError('Expected square pixels');
+  const bins=[0,0,0,0],centre=(n-1)/2,limit=(n*.425)**2;
+  let total=0;
+  for(let i=0;i<n*n;i++){
+    const j=i*4;
+    if((i%n-centre)**2+(Math.floor(i/n)-centre)**2>limit || data[j+3]<128)continue;
+    const r=data[j],g=data[j+1],b=data[j+2];
+    const pale=Math.min(r,g,b)>=210 && Math.max(r,g,b)-Math.min(r,g,b)<32;
+    const purple=b>g+18 && b>=r-6 && b>48;
+    const pink=r>g+18 && r>b+6 && b>=g-12 && r>95;
+    bins[pale?2:purple?0:pink?1:3]++;
+    total++;
+  }
+  return total?bins.map(v=>v/total):null;
+}
+// Polygon coordinates are in canvas pixels. All reported ratios are dimensionless.
+function turn(a,b,c){
+  return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+}
+function intersect(a,b,c,d){
+  for(let i=0;i<2;i++){
+    if(Math.max(a[i],b[i])<Math.min(c[i],d[i])||Math.max(c[i],d[i])<Math.min(a[i],b[i])) return false;
+  }
+  return turn(a,b,c)*turn(a,b,d)<=0 && turn(c,d,a)*turn(c,d,b)<=0;
+}
+function edges(poly){return poly.map((p,i)=>[p,poly[(i+1)%poly.length]]);}
+function area(poly){
+  if(poly.length<4 || poly.some(p=>p.length!==2||!p.every(Number.isFinite)))return 0;
+  const lines=edges(poly);
+  let twice=0;
+  for(let i=0;i<lines.length;i++){
+    const [a,b]=lines[i];
+    if(Math.hypot(a[0]-b[0],a[1]-b[1])<1)return 0;
+    twice+=turn([0,0],a,b);
+    for(let j=i+2;j<lines.length;j++){
+      if(i===0&&j===lines.length-1)continue;
+      if(intersect(a,b,...lines[j]))return 0;
+    }
+  }
+  return Math.abs(twice)/2;
+}
+function inside(point,poly){
+  let yes=false;
+  for(const [p,q] of edges(poly)){
+    if((p[1]>point[1])!==(q[1]>point[1]) &&
+       point[0]<(q[0]-p[0])*(point[1]-p[1])/(q[1]-p[1])+p[0])yes=!yes;
+  }
+  return yes;
+}
+function traceStats(cell,nucleus){
+  const outer=area(cell);
+  if(!outer)return null;
+  let span=0,perimeter=0;
+  for(const [p,q] of edges(cell)){
+    perimeter+=Math.hypot(p[0]-q[0],p[1]-q[1]);
+    for(const v of cell)span=Math.max(span,Math.hypot(v[0]-p[0],v[1]-p[1]));
+  }
+  const result={roundness:4*Math.PI*outer/(perimeter**2),span:span/Math.sqrt(4*outer/Math.PI),nc:null};
+  const inner=area(nucleus);
+  if(!inner || inner>=outer || !inside(nucleus[0],cell))return result;
+  const wall=edges(cell);
+  if(edges(nucleus).some(([a,b])=>wall.some(([c,d])=>intersect(a,b,c,d))))return result;
+  result.nc=inner/(outer-inner);
+  return result;
+}
+</script>
 <script id="matcher">
 // A small, deterministic baseline. Ignore the dark border around the circular field.
 // Compare standardised brightness differences over six distances and four directions.
@@ -336,6 +2342,7 @@ function practiceRound() {
   $('source').textContent = 'Simulated field';
   $('counter').textContent = 'Round '+String(round).padStart(2,'0');
   $('note').textContent = 'Original drawing · No tissue image';
+  $('marks').hidden=true;
   $('controls').hidden = $('empty').hidden = $('next').hidden = true;
   $('choices').replaceChildren();
   examples.forEach((ex,i) => {
@@ -373,6 +2380,8 @@ function notice(message='') {
 }
 function forgetPhoto() {
   photo=null;
+  example=null;
+  resetView();
   signature=null;
   $('label').value='';
   $('zoom').value='1';
@@ -382,40 +2391,45 @@ function updatePhoto() {
   if (mode!=='own') return;
   $('controls').hidden = !photo;
   $('empty').hidden = !!photo;
-  $('source').textContent = photo ? 'Current photo' : 'Field of view';
-  $('counter').textContent = photo ? 'Centre crop' : 'No photo';
+  $('source').textContent = example ? example.name : photo ? 'Current photo' : 'Field of view';
+  $('counter').textContent = photo ? (example?'Sample':'Crop') : 'No photo';
   ctx.clearRect(0,0,field.width,field.height);
   signature=null;
   if (photo) {
     const zoom = Number($('zoom').value);
     const side = Math.min(photo.width,photo.height) / zoom;
-    ctx.drawImage(photo,(photo.width-side)/2,(photo.height-side)/2,side,side,0,0,field.width,field.height);
+    fx=bound(fx,.5/zoom,1-.5/zoom);
+    fy=bound(fy,.5/zoom,1-.5/zoom);
+    ctx.drawImage(photo,fx*photo.width-side/2,fy*photo.height-side/2,side,side,0,0,field.width,field.height);
     $('scale').textContent = zoom.toFixed(2)+'×';
     signature=features(field);
     if (!signature) notice('Very little contrast in the centre. Adjust the crop, lighting or focus and try again.');
   }
-  $('note').textContent = photo ? 'Keep the dark rim outside the centre.' : 'Centre the eyepiece before you take a photo.';
+  reportColour();
+  if(!photo)$('note').textContent='Centre the eyepiece before you take a photo.';
   renderRefs();
 }
 function renderRefs() {
   $('results').replaceChildren();
-  const n=refs.length;
+  const n=refs.length,available=compatible(refs,$('prepType').value).length;
   $('count').textContent = 'References · '+n+' / 6';
   $('clear').hidden = !n && !photo;
-  $('step').textContent = n<2 ? (n===0?'Save two examples':'Add a different field') :
+  $('step').textContent = available<2 ? (available?'Add a different field':'Save two examples') :
     (photo?'Compare this field':'Bring in a new field');
-  $('hint').textContent = n<2 ? 'Choose distinct textures at the same magnification. Save each reference separately.' :
-    'The matcher searches only your saved examples. It cannot identify tissues or diseases.';
+  $('hint').textContent = available+' matching this preparation. '+(available<2 ?
+    'Choose distinct fields at the same magnification and stain. Only references in this preparation group can be compared.' :
+    'The matcher ranks your examples by texture. It cannot identify cells, tissues or diseases.');
+  if(n===6 && available<2)$('hint').textContent+=' Remove a reference to free a slot.';
   $('saveArea').hidden = !photo || n>=6;
-  $('compare').hidden = n<2 || !photo;
+  $('compare').hidden = available<2 || !photo;
   $('save').disabled = $('compare').disabled = !signature;
-  $('save').className = n<2 ? 'primary wide' : 'wide';
+  $('save').className = available<2 ? 'primary wide' : 'wide';
   $('references').replaceChildren();
   refs.forEach((ref,i) => {
     const item=document.createElement('div');
     item.className='ref';
     const label=document.createElement('span');
-    label.textContent=ref.name;
+    label.textContent=ref.name+' · '+({he:'H&E',film:'Film',other:'Other'})[ref.prep];
     const remove=document.createElement('button');
     remove.className='ghost';
     remove.textContent='Remove';
@@ -442,17 +2456,7 @@ function importFile(event) {
   img.onload=()=>{
     URL.revokeObjectURL(url);
     if (request!==ticket || mode!=='own') return;
-    const w=img.naturalWidth, h=img.naturalHeight;
-    if (Math.min(w,h)<128) {notice('Choose a photo at least 128 pixels across in each direction.');return;}
-    const side=Math.min(w,h);
-    photo=document.createElement('canvas');
-    photo.width=photo.height=Math.min(1728,side);
-    const c=photo.getContext('2d');
-    c.fillStyle='white';
-    c.fillRect(0,0,photo.width,photo.height);
-    c.drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,photo.width,photo.height);
-    notice();
-    updatePhoto();
+    placeImage(img);
   };
   img.onerror=()=>{
     URL.revokeObjectURL(url);
@@ -474,13 +2478,14 @@ $('save').onclick=()=>{
     return;
   }
   sequence++;
-  refs.push({name,signature,thumb:snapshot(field,name)});
+  refs.push({name,signature,prep:$('prepType').value,thumb:snapshot(field,name)});
   forgetPhoto();
   notice();
   updatePhoto();
 };
 $('compare').onclick=()=>{
-  const matches=rankFields(signature,refs);
+  const same=compatible(refs,$('prepType').value);
+  const matches=rankFields(signature,same).map(m=>({...m,index:refs.indexOf(same[m.index])}));
   if(!matches.length) return;
   renderRefs();
   const best=matches[0], second=matches[1];
@@ -516,8 +2521,8 @@ function setMode(next) {
   $('practice').setAttribute('aria-pressed',String(!own));
   $('media').hidden = $('library').hidden = !own;
   $('quiz').hidden=own;
-  $('title').textContent=own?'Compare your fields':'Match the pattern';
-  $('intro').textContent=own?'Save two references, then compare a third photo.':'Compare the field by eye, then see what the image matcher picks.';
+  $('title').textContent=own?'Photo lab':'Match the pattern';
+  $('intro').textContent=own?'Inspect a crop, trace a cell or compare your own teaching fields.':'Compare the field by eye, then see what the image matcher picks.';
   notice();
   if(own) updatePhoto();
   else practiceRound();
@@ -525,5 +2530,397 @@ function setMode(next) {
 $('practice').onclick=()=>setMode('practice');
 $('own').onclick=()=>setMode('own');
 practiceRound();
+</script>
+<script id="atlas">
+// All descriptions and attribution come from the two embedded JSON blocks.
+const {cases:slides,licences} = JSON.parse($('slideData').textContent);
+const {records,sources} = JSON.parse($('guideData').textContent);
+const byId = Object.fromEntries(records.map(r=>[r.id,r]));
+const slideFor = id => slides.find(s=>s.id===id);
+const plate = {villus:'gut',ile:'gut',corpus:'renal',kidney:'renal',infarct:'inf',adip:'fat',steat:'steat',film:'blood'};
+function el(tag,text,cls){
+  const e=document.createElement(tag);
+  if(text!==undefined) e.textContent=text;
+  if(cls) e.className=cls;
+  return e;
+}
+function action(label,handler,cls){
+  const btn=el('button',label,cls);
+  btn.onclick=handler;
+  return btn;
+}
+function pressed(btn,on){ btn.setAttribute('aria-pressed',String(on)); }
+function cite([name,href]){
+  const a=el(href?'a':'span',name);
+  if(href){ a.href=href; a.target='_blank'; a.rel='noopener noreferrer'; }
+  return a;
+}
+function credit(target,s){
+  const [title,author,lic]=s.credit;
+  target.replaceChildren(cite([title,s.link]),' · '+author+' · ',cite(licences[lic]));
+}
+for(const s of slides){
+  const p=el('p');credit(p,s);$('credits').append(p);
+}
+function showTab(tab,scroll=true){
+  for(const b of $('tabs').children){
+    const active=b.dataset.tab===tab;
+    $(b.dataset.tab).hidden=!active;
+    pressed(b,active);
+  }
+  if(tab==='lab') setMode('own');
+  if(scroll) $('tabs').scrollIntoView({block:'start'});
+}
+for(const b of $('tabs').children) b.onclick=()=>showTab(b.dataset.tab);
+$('toLab').onclick=()=>showTab('lab');
+
+// The six photographs are labelled teaching cases. The software does not interpret them.
+let selected=0;
+const picks=new Map();
+function zoomField(x,y,scale=3){
+  const img=$('frame');
+  if(!img.naturalWidth || !img.clientWidth) return;
+  const w=img.clientWidth,h=img.clientHeight;
+  const fit=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+  const iw=fit*img.naturalWidth,ih=fit*img.naturalHeight;
+  const tx=bound((.5-scale*(.5+(x-.5)*iw/w))*w,w*(1-scale),0);
+  const ty=bound((.5-scale*(.5+(y-.5)*ih/h))*h,h*(1-scale),0);
+  img.style.transform='translate('+tx/w*100+'%,'+ty/h*100+'%) scale('+scale+')';
+  $('micro').classList.add('close');
+  $('micro').setAttribute('aria-label','Return to full field');
+  $('zhelp').textContent=scale+'× view · Tap to return.';
+}
+function fullField(){
+  $('frame').style.transform='';
+  $('micro').classList.remove('close');
+  $('micro').setAttribute('aria-label','Zoom in at this point');
+  $('zhelp').textContent='Tap a feature to enlarge it.';
+}
+$('micro').onclick=e=>{
+  if($('micro').classList.contains('close')) return fullField();
+  const img=$('frame'),r=img.getBoundingClientRect();
+  const fit=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight);
+  const x=e.detail ? .5+(e.clientX-r.left-r.width/2)/(img.naturalWidth*fit):.5;
+  const y=e.detail ? .5+(e.clientY-r.top-r.height/2)/(img.naturalHeight*fit):.5;
+  zoomField(bound(x,0,1),bound(y,0,1));
+};
+$('resetZoom').onclick=fullField;
+$('frame').onerror=()=>{
+  $('zhelp').textContent='Photo unavailable. Keep all six JPEGs beside index.html or open the portable copy.';
+};
+slides.forEach((s,i)=>{
+  const b=action('',()=>openSlide(i));
+  b.setAttribute('aria-label','Field '+(i+1)+' · '+s.tag);
+  const im=el('img'); im.alt=''; im.src=s.file;
+  b.append(im,el('span','✓','seen'));
+  $('strip').append(b);
+});
+function score(){
+  let right=0,n=0;
+  slides.forEach((s,i)=>{
+    const b=$('strip').children[i];
+    b.lastElementChild.hidden=!picks.has(i);
+    pressed(b,i===selected);
+    if(picks.get(i)>=0){
+      n++;
+      if(picks.get(i)===s.key) right++;
+    }
+  });
+  $('progress').textContent=picks.size+' / '+slides.length+' reviewed'+(n?' · '+right+' / '+n+' correct':'');
+  $('restart').hidden=!picks.size;
+}
+function answer(pick){
+  const s=slides[selected];
+  if(picks.has(selected)) return;
+  picks.set(selected,pick);
+  reveal(s,pick);
+  score();
+  $('feedback').scrollIntoView({block:'nearest'});
+}
+function reveal(s,pick){
+  Array.from($('answers').children).forEach((b,i)=>{
+    b.disabled=true;
+    if(i===s.key || i===pick){
+      b.className=i===s.key?'right':'wrong';
+      b.firstElementChild.textContent=i===s.key?'✓':'×';
+    }
+  });
+  $('teaching').hidden=false;
+  $('reveal').hidden=true;
+  $('feedback').textContent=(pick<0?'Review':pick===s.key?'Correct':'Look again')+' · '+s.name;
+  $('reason').textContent=s.why;
+  $('pitfall').replaceChildren(el('b','Check the mimic. '),s.trap);
+  $('targets').replaceChildren(...s.spots.map(([name,x,y])=>action(name+' ↗',()=>{
+    zoomField(x,y,s.id==='blood'?6:3);
+    $('micro').scrollIntoView({block:'nearest'});
+  })));
+  $('learn').replaceChildren();
+  if(s.partner){
+    const other=slideFor(s.partner);
+    $('learn').append(action('Compare the two fields',()=>compare(s.topics[0],other.topics[0])));
+  }
+  $('learn').append(action('Read related entries',()=>openGuide(s.topics)));
+}
+function openSlide(index){
+  selected=index;
+  const s=slides[index];
+  fullField();
+  $('frame').alt=s.alt;
+  $('frame').src=s.file;
+  $('position').textContent='Field '+String(index+1).padStart(2,'0')+' / 06';
+  $('prep').textContent=s.prep;
+  $('by').parentElement.open=false;
+  credit($('by'),s);
+  $('caseTag').textContent=s.tag;
+  $('question').textContent=s.q;
+  $('answers').replaceChildren();
+  s.choices.forEach((text,i)=>{
+    const b=action('',()=>answer(i));
+    b.append(el('b','ABC'[i]),text);$('answers').append(b);
+  });
+  $('teaching').hidden=true;
+  $('reveal').hidden=false;
+  if(picks.has(index))reveal(s,picks.get(index));
+  $('advance').textContent=index+1===slides.length?'First field ↺':'Next field →';
+  score();
+}
+function visit(id){
+  showTab('slides');
+  openSlide(slides.findIndex(s=>s.id===id));
+}
+$('reveal').onclick=()=>answer(-1);
+$('advance').onclick=()=>{
+  openSlide((selected+1)%slides.length);
+  $('micro').scrollIntoView({block:'nearest'});
+};
+$('restart').onclick=()=>{picks.clear();openSlide(0);showTab('slides');};
+openSlide(0);
+
+// Search and side-by-side comparisons use the same records as PATTERNS.md.
+const sections=[...new Set(records.map(r=>r.group))];
+const pairs=[
+ ['duct','vessel','Duct / vessel'],['adip','vessel','Fat / vessel'],['adip','steat','Fat / fatty liver'],
+ ['kidney','infarct','Kidney / infarct'],['pct','dct','PCT / DCT'],['villus','colon','Villus / crypt'],
+ ['baso','lym','Basophil / lymphocyte'],['ell','pencil','Oval / pencil'],['tear','ell','Teardrop / oval'],
+ ['smooth','collagen','Muscle / collagen'],['gran','repair','Granuloma / repair'],['appendix','acute','Appendix / inflammation']
+];
+const columns=[['look','What you see'],['place','Where to check'],['trap','What can fool you']];
+function refsFor(r){
+  const links=el('div',undefined,'refs');
+  links.append(...r.refs.map(k=>cite(sources[k])));
+  return links;
+}
+function reader(r){
+  const panel=el('div',undefined,'reader');
+  for(const [field,name] of columns)panel.append(el('b',name),el('p',r[field]));
+  const tools=el('div',undefined,'chips');
+  if(plate[r.id])tools.append(action('View photograph',()=>visit(plate[r.id])));
+  const preset=pairs.find(p=>p[0]===r.id||p[1]===r.id);
+  tools.append(action('Compare with…',()=>{
+    const other=preset?preset.find(k=>k!==r.id):$('b').value;
+    compare(r.id,other===r.id?'duct':other);
+  }));
+  panel.append(refsFor(r),tools);
+  return panel;
+}
+let group='All',scope=null;
+function renderGuide(){
+  const out=$('list');
+  out.replaceChildren();
+  Array.from($('groups').children).forEach(b=>pressed(b,!scope && b.textContent===group));
+  const found=scope?scope.map(id=>byId[id]):filterEntries(records,group,$('seek').value);
+  $('total').textContent=scope?'Related entries · Clear to see all patterns':found.length+' of '+records.length+' entries';
+  if(!found.length) out.append(el('p','Try a shorter term or clear the topic filter.'));
+  found.forEach((r,i)=>{
+    const row=el('details'), heading=el('summary');
+    heading.append(el('span',r.name),el('small',r.group));
+    row.append(heading);
+    const expand=()=>{if(row.open && row.childElementCount===1)row.append(reader(r));};
+    row.ontoggle=expand;
+    if(i===0){row.open=true;expand();}
+    out.append(row);
+  });
+}
+function openGuide(ids=null){
+  scope=ids;group='All';$('seek').value='';renderGuide();showTab('guide');
+}
+for(const g of ['All',...sections]){
+  $('groups').append(action(g,()=>{scope=null;group=g;renderGuide();}));
+}
+$('seek').oninput=()=>{scope=null;renderGuide();};
+$('wipe').onclick=()=>openGuide();
+renderGuide();
+function drawPair(){
+  const a=byId[$('a').value],b=byId[$('b').value],side=$('side');
+  side.replaceChildren();
+  pairs.forEach(([l,r],i)=>pressed($('quick').children[i],l===a.id && r===b.id));
+  $('tryAgain').hidden=a===b;
+  if(a===b){side.append(el('p','Select two different entries to compare.'));return;}
+  if(plate[a.id]&&plate[b.id]&&plate[a.id]!==plate[b.id]){
+    const box=el('div',undefined,'duo');
+    for(const r of [a,b]){
+      const s=slideFor(plate[r.id]),photo=action('',()=>visit(s.id),'duoimg');
+      const img=el('img');img.src=s.file;img.alt=s.alt;
+      photo.append(img,el('span',s.name+' ↗'));box.append(photo);
+    }
+    side.append(box,el('p','Open either field to zoom. The photographs have different scales and lighting.','small'));
+  }
+  for(const [field,name] of [...columns,['refs','Read further']]){
+    const row=el('section',undefined,'duorow'), items=el('div',undefined,'twins');
+    for(const r of [a,b]){
+      const col=el('div');
+      col.append(el('b',r.name),field==='refs'?refsFor(r):el('p',r[field]));
+      items.append(col);
+    }
+    row.append(el('span',name,'eyebrow'),items);
+    side.append(row);
+  }
+}
+function compare(a,b){
+  $('a').value=a;$('b').value=b;drawPair();showTab('pair');
+}
+for(const select of [$('a'),$('b')]){
+  for(const g of sections){
+    const part=el('optgroup');part.label=g;
+    for(const r of records.filter(r=>r.group===g)){
+      const opt=el('option',r.name);opt.value=r.id;part.append(opt);
+    }
+    select.append(part);
+  }
+  select.onchange=drawPair;
+}
+pairs.forEach(([a,b,name])=>$('quick').append(action(name,()=>compare(a,b))));
+$('a').value='duct';$('b').value='vessel';drawPair();
+</script>
+<script id="photolab">
+const trace={cell:[],nucleus:[]};
+let pointer='centre',fx=.5,fy=.5,example=null;
+const pen=$('marks').getContext('2d');
+function chooseTool(tool){
+  pointer=tool;
+  for(const btn of $('drawModes').children)pressed(btn,btn.id===tool);
+  $('marks').setAttribute('aria-label','Current tracing tool · '+tool);
+  $('note').textContent=tool==='centre'?'Tap a cell to centre and enlarge it.':'Tap along the '+tool+' boundary in order. Use Undo to remove a point.';
+}
+function clearLines(){
+  trace.cell.length=trace.nucleus.length=0;
+  chooseTool('centre');
+  paint();
+}
+function resetView(){
+  fx=fy=.5;
+  $('zoom').value='1';
+}
+function paint(){
+  pen.clearRect(0,0,576,576);
+  for(const [name,colour] of [['cell','#fff'],['nucleus','#fede54']]){
+    const points=trace[name];
+    if(!points.length)continue;
+    pen.beginPath();
+    pen.moveTo(...points[0]);
+    for(const p of points.slice(1))pen.lineTo(...p);
+    if(points.length>=3)pen.closePath();
+    pen.lineWidth=6;pen.strokeStyle='#173935';pen.stroke();
+    pen.lineWidth=3;pen.strokeStyle=colour;pen.stroke();
+    for(const p of points){
+      pen.beginPath();pen.arc(...p,5,0,Math.PI*2);
+      pen.fillStyle=colour;pen.fill();
+      pen.strokeStyle='#173935';pen.lineWidth=2;pen.stroke();
+    }
+  }
+  $('undo').disabled=pointer==='centre'||!trace[pointer].length;
+  $('erase').disabled=!trace.cell.length && !trace.nucleus.length;
+  const m=traceStats(trace.cell,trace.nucleus);
+  $('nucleus').disabled=!m;
+  const num=trace.cell.length;
+  const more=m ? 'Circularity '+m.roundness.toFixed(2)+' · Relative span '+m.span.toFixed(2) :
+    num<4?'Cell · '+num+' / 4 points minimum':'Redraw a simple outline without crossing or repeating points.';
+  let note='Use more points along curved borders. Tap once per point, up to 100. Skip the nucleus step for mature RBCs.';
+  if(m){
+    note='A circle scores 1 on both measures. Long, narrow forms have a larger relative span and lower circularity. Sparse points change both scores.';
+    if(trace.nucleus.length || pointer==='nucleus'){
+      note=m.nc===null?(trace.nucleus.length<4?'Nucleus · '+trace.nucleus.length+' / 4 points minimum.':'Keep a single non-crossing nucleus trace strictly inside the cell outline.'):
+      'Nucleus-to-cytoplasm area ratio ≈ '+m.nc.toFixed(2)+' to 1. Cytoplasm equals traced cell area minus nuclear area.';
+    }
+  }
+  block($('metrics'),more,note);
+}
+for(const b of $('drawModes').children)b.onclick=()=>{
+  chooseTool(b.id);paint();
+  $('field').scrollIntoView({block:'nearest'});
+};
+$('undo').onclick=()=>{if(pointer!=='centre')trace[pointer].pop();paint();};
+$('erase').onclick=clearLines;
+$('recentre').onclick=()=>{resetView();notice();updatePhoto();};
+$('marks').onclick=event=>{
+  if(!photo||mode!=='own')return;
+  const r=$('marks').getBoundingClientRect();
+  const x=(event.clientX-r.left)/r.width,y=(event.clientY-r.top)/r.height;
+  if(Math.hypot(x-.5,y-.5)>.5)return;
+  if(pointer==='centre'){
+    const z=Number($('zoom').value);
+    fx+=(x-.5)/z;fy+=(y-.5)/z;
+    $('zoom').value=String(Math.max(z,3));
+    notice();updatePhoto();
+  }else if(trace[pointer].length<100){
+    trace[pointer].push([x*576,y*576]);paint();
+  }
+};
+function reportColour(){
+  $('measure').hidden=$('marks').hidden=!photo;
+  clearLines();
+  $('values').replaceChildren();$('stack').replaceChildren();
+  if(!photo){$('sampleSource').replaceChildren();return;}
+  // features(field) has already downsampled the unmarked image.
+  const shares=pixelShares(sampler.getImageData(0,0,128,128).data,128);
+  if(!shares)return;
+  const labels=['Blue / violet','Pink / red','Pale','Other'];
+  const colours=['#684387','#da7797','#faf5ee','#8a9e97'];
+  shares.forEach((v,i)=>{
+    const bar=el('span'),swatch=el('i'),value=el('div');
+    bar.style.width=v*100+'%';bar.style.background=swatch.style.background=colours[i];
+    value.append(swatch,labels[i]+' '+(v*100).toFixed(1)+'%');
+    $('stack').append(bar);$('values').append(value);
+  });
+}
+function placeImage(img,slide=null){
+  const w=img.naturalWidth,h=img.naturalHeight;
+  if(Math.min(w,h)<128){notice('Choose a photo at least 128 pixels across in each direction.');return;}
+  const side=Math.min(w,h);
+  photo=document.createElement('canvas');
+  photo.width=photo.height=Math.min(1728,side);
+  const c=photo.getContext('2d');
+  c.fillStyle='white';c.fillRect(0,0,photo.width,photo.height);
+  // The sample uses a square around the round and segmented cells in the lower right.
+  const left=slide?.id==='blood'?w-side:(w-side)/2;
+  c.drawImage(img,left,(h-side)/2,side,side,0,0,photo.width,photo.height);
+  // Local files can be opaque origins in some browsers. Detect that before using the shared canvas.
+  try { c.getImageData(0,0,1,1); } catch {
+    forgetPhoto();updatePhoto();
+    notice('This browser separates local image files. Use Open photo to select the JPEG directly, or use the portable HTML copy.');
+    return;
+  }
+  example=slide;
+  if(slide){
+    credit($('sampleSource'),slide);
+    $('prepType').value=slide.id==='blood'?'film':'he';
+    if(slide.id==='blood'){
+      fx=(.70*w-left)/side;fy=.86;$('zoom').value='5';
+    }
+  }
+  notice();updatePhoto();
+  $('field').scrollIntoView({block:'nearest'});
+}
+function samplePhoto(id){
+  forgetPhoto();updatePhoto();
+  const s=slideFor(id),img=new Image(),request=ticket;
+  notice('Opening the teaching photograph…');
+  img.onload=()=>{if(mode==='own'&&request===ticket)placeImage(img,s);};
+  img.onerror=()=>{if(mode==='own'&&request===ticket)notice('Check that the six JPEGs are beside index.html or use the portable copy.');};
+  img.src=s.file;
+}
+$('samplefilm').onclick=()=>samplePhoto('blood');
+$('samplehe').onclick=()=>samplePhoto('steat');
+$('prepType').onchange=()=>{notice();renderRefs();};
 </script>
 </body></html>

@@ -1,0 +1,56 @@
+// Rebuild the GitHub field guide and photo credits. Pass --bundle for a single HTML file.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
+const local = path => new URL(path,import.meta.url);
+const html = readFileSync(local('index.html'),'utf8');
+function extract(id) {
+  return JSON.parse(html.split('<script type="application/json" id="'+id+'">')[1].split('</script>')[0]);
+}
+export const {records,sources} = extract('guideData');
+export const {cases,licences} = extract('slideData');
+const link = ([label,url]) => url ? '['+label+']('+url+')' : label;
+export function credits() {
+  const lines = ['# Image credits', '',
+    'These six original photographs come from Wikimedia Commons. Each file is included unchanged under its own licence or public domain dedication. Click its title to see the source and attribution details. The project’s MIT licence covers its code, original teaching text and drawings. It does not relicense these photographs.', '',
+    '| File | Original photograph | Creator | Terms |','|---|---|---|---|'];
+  for (const {file,link:url,credit:[title,author,lic]} of cases)
+    lines.push('| '+link([file,file])+' | '+link([title,url])+' | '+author+' | '+link(licences[lic])+' |');
+  lines.push('','The same terms apply to the images embedded in the portable copy. The app enlarges portions of the originals on screen for study. No endorsement by the creators is implied.','');
+  return lines.join('\n');
+}
+export function manual() {
+  const groups = [...new Set(records.map(r=>r.group))];
+  const lines = ['# Reading a microscope field','',
+    'Use a permitted teaching slide. Decide whether it is a tissue section, a ground section or a blood film. Check focus and the stain before naming anything. At low power, trace the boundaries and look for a repeating unit. At higher power, describe the cells that make the unit. Return to low power to locate the organ and compare a possible abnormality with preserved tissue.', '',
+    '**A quick exercise.** Find a pale space. Does a flattened lining surround it? Look for a vessel. Do cuboidal cells share its lumen? Check for a duct or a renal tubule. Does a thin rim belong to one cell in a honeycomb? Consider an adipocyte. If you cannot follow a lining, leave the structure unresolved and examine another field.', '',
+    groups.map((g,i)=>'['+g+' ('+records.filter(r=>r.group===g).length+')](#part-'+(i+1)+')').join(' · '),'',
+    'A student study guide for normal human histology, peripheral films and selected tissue changes. Entries describe typical appearances and exceptions. They are not diagnostic criteria. Source numbers link to teaching material at the end.',''];
+  for(const [i,g] of groups.entries()){
+    lines.push('<a id="part-'+(i+1)+'"></a>','','## '+g,'','| Pattern | What to look for | Where to check | Lookalike or limit |','|---|---|---|---|');
+    for(const r of records.filter(r=>r.group===g)){
+      const refs=r.refs.map(k=>'['+(Object.keys(sources).indexOf(k)+1)+'](#src-'+k.toLowerCase()+')').join(', ');
+      lines.push('| **'+r.name+'** <br> '+refs+' | '+r.look+' | '+r.place+' | '+r.trap+' |');
+    }
+    lines.push('');
+  }
+  lines.push('## Further study','','Open a linked chapter or field to compare the pattern at another scale. The three print references give figure numbers. The descriptions above are original study notes.','');
+  Object.entries(sources).forEach(([k,s],i)=>lines.push((i+1)+'. <a id="src-'+k.toLowerCase()+'"></a>'+link(s)));
+  return lines.join('\n')+'\n';
+}
+export function bundle(){
+  // Replace only the JSON file keys, preserving the original JPEG bytes.
+  let result=html;
+  for(const {file} of cases){
+    const tag='"file": "'+file+'"';
+    if(result.split(tag).length!==2) throw Error('Expected exactly one photo entry for '+file);
+    result=result.replace(tag,'"file": "data:image/jpeg;base64,'+readFileSync(local(file)).toString('base64')+'"');
+  }
+  return result;
+}
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  writeFileSync(local('PATTERNS.md'),manual());
+  writeFileSync(local('CREDITS.md'),credits());
+  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.2.html'),bundle());
+}
