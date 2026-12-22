@@ -17,7 +17,7 @@ export function credits() {
     '| File | Original photograph | Creator | Terms |','|---|---|---|---|'];
   for (const {file,link:url,credit:[title,author,lic]} of cases)
     lines.push('| '+link([file,file])+' | '+link([title,url])+' | '+author+' | '+link(licences[lic])+' |');
-  lines.push('','The same terms apply to the images embedded in the portable copy. The app enlarges portions of the originals on screen for study. No endorsement by the creators is implied.','');
+  lines.push('','The same terms apply to the images embedded in the portable copy. The app can enlarge areas or show temporary colour, edge and annotation overlays for study. The included photo files are unchanged. No endorsement by the creators is implied.','');
   return lines.join('\n');
 }
 export function manual() {
@@ -42,6 +42,15 @@ export function manual() {
 export function bundle(){
   // Replace only the JSON file keys, preserving the original JPEG bytes.
   let result=html;
+  for(const [file,tag,kind] of [
+    ['lab.css','<link rel="stylesheet" href="lab.css">','style'],
+    ['analysis.js','<script src="analysis.js"></script>','script'],
+    ['lab.js','<script src="lab.js"></script>','script']
+  ]){
+    const code=readFileSync(local(file),'utf8');
+    if(result.split(tag).length!==2||code.includes('</'+kind+'>'))throw Error('Cannot bundle '+file);
+    result=result.replace(tag,()=>'<'+kind+'>\n'+code+'</'+kind+'>');
+  }
   for(const {file} of cases){
     const tag='"file": "'+file+'"';
     if(result.split(tag).length!==2) throw Error('Expected exactly one photo entry for '+file);
@@ -52,5 +61,5 @@ export function bundle(){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   writeFileSync(local('PATTERNS.md'),manual());
   writeFileSync(local('CREDITS.md'),credits());
-  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.2.html'),bundle());
+  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.3.html'),bundle());
 }

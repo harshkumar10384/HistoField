@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>HistoField · Histology to pathology</title>
 <style>
 :root{--ink:#153731;--teal:#096456;--paper:#f6f6f0;--line:#d5dfd8;--muted:#4a665e;--white:#fffefa;--pale:#e9f3ed;--dark:#102e29;--accent:#ceedd8}
@@ -184,6 +184,7 @@ a {color:var(--teal);text-underline-offset:3px}
  #values{font-size:13px}
 }
 </style>
+<link rel="stylesheet" href="lab.css">
 </head>
 <body>
 <header>
@@ -198,7 +199,7 @@ a {color:var(--teal);text-underline-offset:3px}
  <button data-tab="lab" aria-pressed="false">Photo lab</button>
 </nav>
 <section id="slides" aria-label="Microscopy cases">
- <div class="intro row"><div><h1>Read the field</h1><p>Follow the architecture first. Then check the cells.</p></div>
+ <div class="intro row"><div><h1>Read the field</h1><p>Start with the tissue pattern. Zoom in to check the cells.</p></div>
  <div id="progress" class="small" aria-live="polite"></div></div>
  <div class="workspace deck">
   <div class="viewer">
@@ -239,56 +240,67 @@ a {color:var(--teal);text-underline-offset:3px}
  <div class="box" id="tryAgain"><strong>Cover the labels</strong>Describe each field in one sentence. Which single feature would change your mind? If the boundary is unclear, leave the comparison open.</div>
 </section>
 <section id="lab" hidden aria-label="Photo and drawing practice">
-
-  <div class="row intro">
-    <div><h1 id="title">Match the pattern</h1><p id="intro">Compare the field by eye, then see what the image matcher picks.</p></div>
-    <div class="mode" role="group" aria-label="Choose a study mode">
-      <button id="practice" aria-pressed="true">Drawings</button>
-      <button id="own" aria-pressed="false">My photos</button>
-    </div>
+<div class="row intro">
+  <div><h1 id="title">Photo lab</h1><p id="intro">Check the field, measure a feature and compare your observations.</p></div>
+  <div class="mode" role="group" aria-label="Choose a study mode">
+    <button id="own" aria-pressed="true">My photos</button>
+    <button id="practice" aria-pressed="false">Drawings</button>
   </div>
-  <div class="workspace">
-    <div>
-      <section class="view" aria-label="Field of view">
-        <div class="row mini"><span id="source">Simulated field</span><span id="counter"></span></div>
-        <div class="field">
-          <canvas id="field" width="576" height="576" aria-label="Current field for comparison" role="img"></canvas>
-          <canvas id="marks" width="576" height="576" hidden aria-label="Trace on the field"></canvas>
-          <div id="empty" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Take or choose<br>a teaching photo</div>
-        </div>
-        <div class="row" id="controls" hidden><label for="zoom">Crop</label><input id="zoom" type="range" min="1" max="12" value="1" step="0.05"><output id="scale" for="zoom">1.0×</output></div>
-        <p class="note" id="note">Original drawing · No tissue image</p>
-      </section>
-      <div id="media" hidden>
-        <label for="prepType" class="small">Preparation for this photo</label>
-        <select id="prepType"><option value="he">H&amp;E section</option><option value="film">Peripheral blood film</option><option value="other" selected>Other / unspecified</option></select>
-        <div class="filebar">
-          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Take photo<input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Take photo"></label>
-          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-4 4 3 5-7 4 5"/></svg>Open photo<input id="picker" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Open photo"></label>
-        </div>
-        <div id="message" role="alert" class="warn" hidden></div>
-        <p class="small" style="margin-top:13px">Use only permitted teaching images. Keep names, IDs and slide labels out of the frame. Your camera may save a copy to your device.</p>
-<div class="row samplebuttons"><button id="samplefilm">Try a blood film</button><button id="samplehe">Try liver H&amp;E</button></div>
-<p class="small" id="sampleSource"></p>
-<div id="measure" class="pane" hidden>
- <span class="eyebrow">Active crop · on device</span>
- <h2>Colour &amp; shape</h2>
- <p class="sub">Approximate pixel shares in the central circle. Lighting and stain affect these values. They cannot count cells or measure staining intensity.</p>
- <div id="stack"></div><div id="values"></div>
- <hr>
- <strong>Trace a single cell</strong>
- <p class="small">Tap to centre a cell, then crop closer. Choose Cell and tap at least four points in order around the edge. The outline closes automatically. Add a nucleus only when its entire border is clear.</p>
- <div class="chips" id="drawModes" role="group" aria-label="What should a tap do?">
-  <button id="centre" aria-pressed="true">Centre</button><button id="cell" aria-pressed="false">Cell</button><button id="nucleus" aria-pressed="false">Nucleus</button>
  </div>
- <div class="chips"><button id="undo">Undo point</button><button id="erase">Clear traces</button><button id="recentre">Reset crop</button></div>
- <div id="metrics" aria-live="polite" class="box"></div>
- <p class="small">White traces the cell, yellow the nucleus. Changing crop clears both. Calculations use your outline in this section. Skip overlapping, cut or poorly defined cells.</p>
-</div>
-
-      </div>
+ <div id="media">
+  <div class="pickup">
+   <div class="filebar">
+    <label class="file">Take photo<input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Take photo"></label>
+    <label class="file">Open photos<input id="picker" multiple type="file" accept="image/jpeg,image/png,image/webp" aria-label="Open photos"></label>
+   </div>
+   <div class="examples">
+    <button id="samplehe">Liver H&amp;E</button><button id="samplefilm">Blood film</button><button id="simulation">Ruler demo</button>
+   </div>
+  </div>
+  <p class="small">Use permitted teaching images without identifiers. Choose up to six shots of the same view for a focus check. Opening a new field clears unsaved marks.</p>
+<details id="live">
+   <summary>Live focus and five-frame capture</summary>
+   <p class="small">For permitted slides only. Start requests camera access without audio. Hold the eyepiece steady and focus on one field. Camera frames stay on this device. The camera stops on capture, when you close this panel or when you leave the lab.</p>
+   <div class="viewfinder" id="liveStage" hidden><video id="liveVideo" muted playsinline autoplay></video></div>
+   <div class="chips">
+    <button id="startLive">Start camera</button><button id="burstLive" hidden class="primary">Best of five</button><button id="stopLive" hidden>Stop camera</button>
+   </div>
+   <div id="liveReadout" hidden></div><p class="small" role="status" id="liveStatus"></p>
+  </details>
+  <div id="burst" hidden></div>
+  <div id="message" role="alert" class="warn" hidden></div>
+ </div>
+ <div class="workspace bench">
+  <div class="station">
+   <div class="setup" id="setup">
+    <label>Preparation<select id="prepType"><option value="other">Unspecified</option><option value="he">H&amp;E section</option><option value="film">Blood film</option></select></label>
+    <label>Objective<select id="objective"><option value="unknown">Unknown</option><option value="4">4×</option><option value="10">10×</option><option value="20">20×</option><option value="40">40×</option><option value="60">60×</option><option value="100">100×</option></select></label>
+   </div>
+   <section class="view" aria-label="Field of view">
+    <div class="row mini"><span id="source">Teaching field</span><span id="counter"></span></div>
+    <div class="field">
+     <canvas id="field" width="576" height="576" aria-label="Current image crop" role="img"></canvas>
+     <canvas id="marks" width="576" height="576" hidden aria-label="Trace on the field" tabindex="0"></canvas>
+     <div id="empty" hidden>Open a photo<br>or try a sample</div>
     </div>
-    <section class="pane" id="quiz">
+    <div id="controls" hidden>
+      <div class="layers" id="layers" role="group" aria-label="Display channel">
+       <button data-view="rgb" aria-pressed="true">Colour</button>
+       <button data-view="h" title="Haematoxylin">H</button>
+       <button data-view="e" title="Eosin">E</button>
+       <button data-view="edge">Edges</button>
+      </div>
+      <div class="row"><label for="zoom">Crop</label><input id="zoom" type="range" min="1" max="12" value="1" step="0.05"><output id="scale" for="zoom">1.0×</output><button id="recentre">Reset</button></div>
+      <div id="positionControls" class="row"><label id="panLabel" for="pan">Position</label><input id="pan" aria-label="Field position on longer image axis" type="range" min="0" max="1000" value="500"></div>
+    </div>
+    <p class="note" id="note" aria-live="polite">Choose a teaching field.</p>
+   </section>
+   <div id="belowField">
+    <div id="qualityHint" role="status"></div>
+    <p class="small" id="sampleSource"></p>
+   </div>
+  </div>
+  <section class="pane" id="quiz" hidden>
       <span class="eyebrow">Visual recall</span>
       <h2>Which looks closest?</h2>
       <p class="sub">Choose a reference to reveal the comparison.</p>
@@ -296,43 +308,140 @@ a {color:var(--teal);text-underline-offset:3px}
       <div class="box" id="answer" aria-live="polite"></div>
       <button class="primary wide" id="next" hidden>Next field <span aria-hidden="true">→</span></button>
     </section>
-    <section class="pane" id="library" hidden>
-      <div class="row"><span class="eyebrow" id="count">Reference set</span><button class="ghost" id="clear" hidden>Clear session</button></div>
-      <h2 id="step">Save two examples</h2>
-      <p id="hint" class="sub"></p>
-      <div id="references" class="cards"></div>
-      <div id="results" aria-live="polite"></div>
-      <button id="compare" class="primary wide" hidden>Compare with references</button>
-      <div id="saveArea" hidden>
-        <label for="label">Reference name (optional)</label>
-        <input id="label" maxlength="26" type="text" autocomplete="off" placeholder="e.g. Open spaces" spellcheck="false">
-        <button id="save" class="wide">Save as reference</button>
-      </div>
-      <p class="small" style="margin-top:16px">The app keeps up to six references in memory. Reloading the page clears them.</p>
-    </section>
+    
+  <div id="labTools">
+   <div class="switches" id="views" role="group" aria-label="Laboratory tools">
+    <button data-pane="inspect" aria-pressed="true">Inspect</button>
+    <button data-pane="spots">Spots</button>
+    <button data-pane="measure">Measure</button>
+    <button data-pane="identify">Identify</button>
+    <button data-pane="library">Match</button>
+   </div>
+   <div class="pane" id="welcome" hidden><h2>Start with a sample</h2><p class="sub">Select liver H&amp;E, a blood film or the ruler demo. You can also explore Identify and Match without a photo.</p></div>
+   <section id="inspect" class="pane">
+    <span class="eyebrow">01 · Image quality</span>
+    <h2 id="qualityTitle">Field check</h2>
+    <p class="sub" id="qualityAdvice"></p>
+    <div class="stats" id="quality"></div>
+    <p class="small">Compare focus only across repeated shots at the same scale. Noise, fine detail and folds can raise the score. The dashed ring marks the sampled area.</p>
+    <div id="heInfo" hidden>
+     <h3>H&amp;E separation</h3>
+     <div class="splitPreview">
+      <button id="viewH"><canvas width="256" height="256" id="previewH"></canvas>Haematoxylin</button>
+      <button id="viewE"><canvas width="256" height="256" id="previewE"></canvas>Eosin</button>
+     </div>
+     <p class="small">Tap a channel to enlarge it. Darker colour indicates a stronger estimated signal. Tinted lighting and local stain recipes can cause overlap.</p>
+    </div>
+    <h3>Displayed colours</h3>
+    <div id="stack"></div><div id="values"></div>
+    <p class="small">Pixel shares include background. Colour alone cannot measure cellularity.</p>
+    <div class="chips"><button id="whitePick">Pick neutral glass</button><button id="whiteReset" hidden>Undo balance</button></div>
+    <p class="small" id="whiteInfo"></p>
+    <details><summary>Texture and direction</summary><div id="texture" class="stats"></div>
+     <p class="small">More entropy means more variation in brightness. High homogeneity favours similar neighbours. Coherence measures alignment of edges. The angle follows the dominant line clockwise from horizontal.</p>
+    </details>
+    <button class="primary wide" id="findSpots">Review stained spots →</button>
+   </section>
+   <section id="spots" class="pane" hidden>
+    <span class="eyebrow">02 · Spatial arrangement</span>
+    <h2>Review the marks</h2>
+    <p class="sub" id="spotInfo"></p>
+    <div id="spotTools">
+     <div class="stats" id="spotStats" aria-live="polite"></div>
+     <div class="chips" id="spotModes"><button id="editSpot">Add or remove</button><button id="hideSpot">Hide marks</button><button id="undoSpot">Undo</button></div>
+     <p class="small" id="spotHelp">Choose Add or remove and tap near a ring to remove it. Tap an unmarked spot to add a yellow cross. Use the full-colour field to check every mark.</p>
+     <div id="autoOptions">
+      <label for="cut">Signal threshold <output id="cutValue" for="cut"></output></label>
+      <input id="cut" type="range" min="-90" max="90" value="0" step="1">
+      <div class="row small"><span>More signal included</span><span>Stricter</span></div>
+      <label for="minimum">Minimum region size</label>
+      <select id="minimum"><option value="4">Fine · 4 pixels</option><option value="10" selected>Standard · 10 pixels</option><option value="30">Medium · 30 pixels</option><option value="75">Large · 75 pixels</option></select>
+      <p class="small">Sizes refer to the 256 × 256 analysis grid. Rerunning detection or changing the crop replaces mark edits.</p>
+     </div>
+     <div class="chips"><button id="rerun">Reset marks</button><button id="manualOnly">Start empty</button></div>
+     <p class="small" id="spotDetail"></p>
+    </div>
+   </section>
+   <section id="measure" class="pane" hidden>
+    <span class="eyebrow">03 · Geometry</span><h2>Measure a feature</h2>
+    <p id="unitStatus" class="sub"></p>
+    <div class="chips" id="drawModes" role="group" aria-label="Marking tool">
+     <button id="centre">Centre</button><button id="ruler">Ruler</button><button id="cell">Cell</button><button id="nucleus">Nucleus</button>
+    </div>
+    <div id="metricHint" aria-live="polite"></div>
+    <div id="metrics" class="stats"></div>
+    <div class="chips"><button id="undo">Undo point</button><button id="erase">Clear traces</button></div>
+    <details id="calibration">
+     <summary>Set a scale in µm</summary>
+     <p id="scaleHelp"></p>
+     <label for="known">Known length between the two marks (µm)</label>
+     <div class="tools"><input id="known" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 100"><button id="applyScale" class="primary">Calibrate</button></div>
+     <div class="chips"><button id="reuseScale" hidden>Reuse same setup</button><button id="removeScale" hidden>Remove scale</button></div>
+     <p id="scaleResponse" class="small" role="status"></p>
+    </details>
+    <details><summary>How to trace</summary><p>Centre a cell, then use Cell to place at least four points in order around the border. The outline closes automatically. Use Nucleus only for a complete, single nucleus inside the cell. The white line outlines the cell, yellow outlines its nucleus and cyan is the ruler.</p><p>Changing the crop resets traces, marks and observation answers. For keyboard marking, focus the image and use arrows, Shift for larger steps and Enter to place a point.</p></details>
+   </section>
+   <section class="pane" id="identify" hidden>
+    <span class="eyebrow">04 · Guided observation</span><h2>Read the pattern</h2>
+    <p class="sub">Use your own observations to find entries worth comparing. Choose “Unsure” if a feature is missing or indistinct.</p>
+    <label for="topic">What are you comparing?</label><select id="topic"></select>
+    <div id="questions"></div>
+    <div class="chips"><button id="resetClues">Reset observations</button></div>
+    <div id="suggestions" aria-live="polite"></div>
+   </section>
+   <section class="pane" id="library" hidden>
+    <span class="eyebrow" id="count">Reference set</span>
+    <h2 id="step">Save two examples</h2><p id="hint" class="sub"></p>
+    <div id="references" class="cards"></div>
+    <div id="saveArea" hidden>
+     <label for="label">Reference name (optional)</label>
+     <input id="label" maxlength="26" type="text" autocomplete="off" placeholder="e.g. Tall lining">
+     <button id="save" class="wide">Save as reference</button>
+    </div>
+    <div id="compareArea" hidden>
+     <label for="method">What to compare</label>
+     <select id="method"><option value="combined">Texture, pattern and colour</option><option value="texture">Original texture only</option><option value="shape">Combined plus traced cell shape</option></select>
+     <button id="compare" class="primary wide">Compare field</button>
+    </div>
+    <p class="small" id="refNote" role="status"></p>
+    <div id="results" aria-live="polite"></div>
+   </section>
+   <div class="bookbar">
+    <button id="record" class="primary">Log this field</button>
+    <button id="bookLink">Notebook (0)</button><button id="clear" class="ghost">Clear lab</button>
+   </div>
+   <p class="small">Records stay in memory until reload. Log and export work before leaving.</p>
   </div>
-  <details class="details">
-    <summary>How does the matcher work?</summary>
-    <p>The matcher measures how quickly brightness changes across the centre of the image and whether the edges tend to line up. It chooses the saved example with the smallest difference. It can pick a poor match when every example is different.</p>
-    <p>For a fairer comparison, keep the same objective, lighting and crop. Focus first and keep the dark eyepiece rim outside the centre. Try photographing the same field twice and changing just one setting.</p>
-    <p>The drawing exercise uses patterns with known shapes. My photos compares only the references you save. There is no trained disease model, image upload or permanent library.</p>
-  </details>
-  <details class="details">
-    <summary>What do the shape and colour values mean?</summary>
-    <p>Circularity equals 4π times the traced area divided by perimeter squared. Relative span divides the greatest distance between two marked points by the diameter of an equal-area circle. Both values depend on which points you mark. Compare outlines at similar resolution.</p>
-    <p>The N:C value divides the nuclear area by the rest of the cell profile. It is a two-dimensional estimate. Use one complete cell with one well-defined nucleus. Leave the nucleus blank for a mature human red cell.</p>
-    <p>Colour bars use fixed RGB thresholds in the central circle. Background, illumination, camera processing and stain shifts all affect them. Measurements and traces are separate from the texture matcher. Saving a reference preserves a thumbnail and texture signature for this session. It clears the current traces.</p>
-  </details>
+ </div>
+ <details id="book" class="details">
+  <summary id="bookTitle">Field notebook</summary>
+  <p>Use one set for different views of the same teaching slide. Open a new set for an unrelated slide. Objective and crop are recorded separately. Fields are linked by you and are not automatically aligned.</p>
+  <div class="bookbar">
+   <label for="studySet">Active set</label><select id="studySet"></select><button id="newSet">New set</button>
+   <button id="download" class="primary">Export JSON</button>
+  </div>
+  <p id="bookState" role="status"></p>
+  <div id="records"></div>
+  <p>Export includes measurements, mark coordinates, image dimensions, guided answers and settings. Images, filenames, free-text labels and camera metadata stay out of the file. Keep the original permitted photos separately.</p>
+ </details>
+ <details class="details" id="methods">
+  <summary>Methods and limitations</summary>
+  <p>Values use the central circle of a 256 × 256 grid with radius 42.5% of its width. The contrast check uses brightness standard deviation. Focus is the variance of the discrete Laplacian. No universal focus score separates good and bad slides.</p>
+  <p>The H&amp;E views use a two-stain optical density approximation. Isolated coloured regions are thresholded, grouped by eight-neighbour connectivity, then filtered by size, shape and boundary contact. Touching nuclei can merge. Debris, platelets and pigment can be selected. The rings show equivalent area, not exact contours. Marks and spacing are study aids.</p>
+  <p>Circularity is 4π times area divided by squared perimeter. Aspect and eccentricity come from area moments. Solidity compares area with its convex hull. N:C divides the nuclear area by the remaining cell area. Orientation is unstable for round outlines. A ruler measures a projected distance within the image plane.</p>
+  <p>Reference matching compares seven brightness features from the original 128 × 128 baseline. Combined mode adds local texture and colour. Shape mode also needs a valid cell trace on every matched field. Distances are unitless, with smaller values closer. The tool can return an inconclusive result.</p>
+  <p>External reading includes <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4658330/" target="_blank" rel="noopener noreferrer">stain separation</a>, <a href="https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html" target="_blank" rel="noopener noreferrer">stain variation</a> and <a href="https://pubmed.ncbi.nlm.nih.gov/31150339/" target="_blank" rel="noopener noreferrer">focus quality</a>.</p>
+ </details>
 </section>
 <details class="details" id="rights">
   <summary>Sources, image credits and scope</summary>
-  <p>Student learning prototype. Each guide entry has chapter or slide references. The two pathology photographs show documented teaching examples. No part of this app establishes a diagnosis. The guide has not undergone independent specialist validation.</p>
+  <p>Student learning prototype. Each guide entry has chapter or slide references. The two pathology photographs show documented teaching examples. The photo lab estimates image features and supports manual review. No part of this app establishes a diagnosis. The guide has not undergone independent specialist validation.</p>
   <p>The photographs below are unchanged originals from Wikimedia Commons, each under its own terms. The MIT licence applies to the original code, study text and drawings. Follow the linked titles and licences for attribution details. External reading links require internet access.</p>
   <div id="credits"></div>
 </details>
   <noscript>Enable JavaScript in your browser to start the exercise.</noscript>
 </main>
-<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.2</span></footer>
+<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.3</span></footer>
 <script type="application/json" id="guideData">
 {
  "sources": {
@@ -2118,12 +2227,15 @@ function intersect(a,b,c,d){
 }
 function edges(poly){return poly.map((p,i)=>[p,poly[(i+1)%poly.length]]);}
 function area(poly){
-  if(poly.length<4 || poly.some(p=>p.length!==2||!p.every(Number.isFinite)))return 0;
+  if(poly.length<4 || poly.length>100 || poly.some(p=>p.length!==2||!p.every(Number.isFinite)))return 0;
   const lines=edges(poly);
   let twice=0;
   for(let i=0;i<lines.length;i++){
     const [a,b]=lines[i];
     if(Math.hypot(a[0]-b[0],a[1]-b[1])<1)return 0;
+    // Reject a segment which immediately doubles back along the preceding edge.
+    const previous=poly[(i+poly.length-1)%poly.length];
+    if(turn(previous,a,b)===0 && (a[0]-previous[0])*(b[0]-a[0])+(a[1]-previous[1])*(b[1]-a[1])<0)return 0;
     twice+=turn([0,0],a,b);
     for(let j=i+2;j<lines.length;j++){
       if(i===0&&j===lines.length-1)continue;
@@ -2372,164 +2484,6 @@ $('next').onclick = () => {
   $('choices').firstElementChild.focus({preventScroll:true});
 };
 
-const refs = [];
-let photo = null, signature = null, sequence = 0, ticket = 0;
-function notice(message='') {
-  $('message').textContent=message;
-  $('message').hidden=!message;
-}
-function forgetPhoto() {
-  photo=null;
-  example=null;
-  resetView();
-  signature=null;
-  $('label').value='';
-  $('zoom').value='1';
-  ticket++;
-}
-function updatePhoto() {
-  if (mode!=='own') return;
-  $('controls').hidden = !photo;
-  $('empty').hidden = !!photo;
-  $('source').textContent = example ? example.name : photo ? 'Current photo' : 'Field of view';
-  $('counter').textContent = photo ? (example?'Sample':'Crop') : 'No photo';
-  ctx.clearRect(0,0,field.width,field.height);
-  signature=null;
-  if (photo) {
-    const zoom = Number($('zoom').value);
-    const side = Math.min(photo.width,photo.height) / zoom;
-    fx=bound(fx,.5/zoom,1-.5/zoom);
-    fy=bound(fy,.5/zoom,1-.5/zoom);
-    ctx.drawImage(photo,fx*photo.width-side/2,fy*photo.height-side/2,side,side,0,0,field.width,field.height);
-    $('scale').textContent = zoom.toFixed(2)+'×';
-    signature=features(field);
-    if (!signature) notice('Very little contrast in the centre. Adjust the crop, lighting or focus and try again.');
-  }
-  reportColour();
-  if(!photo)$('note').textContent='Centre the eyepiece before you take a photo.';
-  renderRefs();
-}
-function renderRefs() {
-  $('results').replaceChildren();
-  const n=refs.length,available=compatible(refs,$('prepType').value).length;
-  $('count').textContent = 'References · '+n+' / 6';
-  $('clear').hidden = !n && !photo;
-  $('step').textContent = available<2 ? (available?'Add a different field':'Save two examples') :
-    (photo?'Compare this field':'Bring in a new field');
-  $('hint').textContent = available+' matching this preparation. '+(available<2 ?
-    'Choose distinct fields at the same magnification and stain. Only references in this preparation group can be compared.' :
-    'The matcher ranks your examples by texture. It cannot identify cells, tissues or diseases.');
-  if(n===6 && available<2)$('hint').textContent+=' Remove a reference to free a slot.';
-  $('saveArea').hidden = !photo || n>=6;
-  $('compare').hidden = available<2 || !photo;
-  $('save').disabled = $('compare').disabled = !signature;
-  $('save').className = available<2 ? 'primary wide' : 'wide';
-  $('references').replaceChildren();
-  refs.forEach((ref,i) => {
-    const item=document.createElement('div');
-    item.className='ref';
-    const label=document.createElement('span');
-    label.textContent=ref.name+' · '+({he:'H&E',film:'Film',other:'Other'})[ref.prep];
-    const remove=document.createElement('button');
-    remove.className='ghost';
-    remove.textContent='Remove';
-    remove.setAttribute('aria-label','Remove '+ref.name);
-    remove.onclick=()=>{refs.splice(i,1);renderRefs();};
-    item.append(ref.thumb,label,remove);
-    $('references').append(item);
-  });
-}
-function importFile(event) {
-  const file=event.target.files[0];
-  event.target.value='';
-  if (!file || mode!=='own') return;
-  forgetPhoto();
-  updatePhoto();
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>20*1024*1024) {
-    notice('Use a JPEG, PNG or WebP image up to 20 MB.');
-    return;
-  }
-  const request=ticket;
-  notice('Opening photo…');
-  const url=URL.createObjectURL(file);
-  const img=new Image();
-  img.onload=()=>{
-    URL.revokeObjectURL(url);
-    if (request!==ticket || mode!=='own') return;
-    placeImage(img);
-  };
-  img.onerror=()=>{
-    URL.revokeObjectURL(url);
-    if(request===ticket) notice('This image could not be opened. Try a JPEG or PNG.');
-  };
-  img.src=url;
-}
-$('picker').onchange=$('camera').onchange=importFile;
-$('zoom').oninput=()=>{notice();updatePhoto();};
-$('save').onclick=()=>{
-  if(!signature || refs.length>=6) return;
-  if(refs.some(r=>r.signature.every((v,k)=>v===signature[k]))) {
-    notice('That exact texture is already saved. Try another view.');
-    return;
-  }
-  const name=$('label').value.trim() || 'Field '+(sequence+1);
-  if(refs.some(r=>r.name.toLowerCase()===name.toLowerCase())) {
-    notice('Choose a different name so you can tell the references apart.');
-    return;
-  }
-  sequence++;
-  refs.push({name,signature,prep:$('prepType').value,thumb:snapshot(field,name)});
-  forgetPhoto();
-  notice();
-  updatePhoto();
-};
-$('compare').onclick=()=>{
-  const same=compatible(refs,$('prepType').value);
-  const matches=rankFields(signature,same).map(m=>({...m,index:refs.indexOf(same[m.index])}));
-  if(!matches.length) return;
-  renderRefs();
-  const best=matches[0], second=matches[1];
-  const tied=Math.abs(best.distance-second.distance)<1e-8;
-  const result=document.createElement('div');
-  result.className='box';
-  if(tied) {
-    block(result,'No unique match','Two or more references have the same distance. Compare their shapes by eye.');
-  } else {
-    $('references').children[best.index].classList.add('closest');
-    block(result,'Closest texture · '+refs[best.index].name,
-      'Next closest · '+refs[second.index].name+'.',
-      'Check the two fields by eye. A nearest example can still look very different.');
-  }
-  $('results').append(result);
-  result.scrollIntoView({block:'nearest'});
-};
-$('clear').onclick=()=>{
-  if (refs.length && !confirm('Clear all references and the current photo from this session?')) return;
-  refs.length=0;
-  sequence=0;
-  forgetPhoto();
-  notice();
-  updatePhoto();
-  sampler.clearRect(0,0,128,128);
-};
-function setMode(next) {
-  if (next===mode) return;
-  mode=next;
-  ticket++;
-  const own=mode==='own';
-  $('own').setAttribute('aria-pressed',String(own));
-  $('practice').setAttribute('aria-pressed',String(!own));
-  $('media').hidden = $('library').hidden = !own;
-  $('quiz').hidden=own;
-  $('title').textContent=own?'Photo lab':'Match the pattern';
-  $('intro').textContent=own?'Inspect a crop, trace a cell or compare your own teaching fields.':'Compare the field by eye, then see what the image matcher picks.';
-  notice();
-  if(own) updatePhoto();
-  else practiceRound();
-}
-$('practice').onclick=()=>setMode('practice');
-$('own').onclick=()=>setMode('own');
-practiceRound();
 </script>
 <script id="atlas">
 // All descriptions and attribution come from the two embedded JSON blocks.
@@ -2568,7 +2522,7 @@ function showTab(tab,scroll=true){
     $(b.dataset.tab).hidden=!active;
     pressed(b,active);
   }
-  if(tab==='lab') setMode('own');
+  if(tab==='lab') setMode('own'); else photoLab.stopLive();
   if(scroll) $('tabs').scrollIntoView({block:'start'});
 }
 for(const b of $('tabs').children) b.onclick=()=>showTab(b.dataset.tab);
@@ -2660,6 +2614,7 @@ function reveal(s,pick){
     $('learn').append(action('Compare the two fields',()=>compare(s.topics[0],other.topics[0])));
   }
   $('learn').append(action('Read related entries',()=>openGuide(s.topics)));
+  $('learn').append(action('Inspect in photo lab',()=>{showTab('lab');photoLab.sample(s.id);}));
 }
 function openSlide(index){
   selected=index;
@@ -2792,135 +2747,6 @@ for(const select of [$('a'),$('b')]){
 pairs.forEach(([a,b,name])=>$('quick').append(action(name,()=>compare(a,b))));
 $('a').value='duct';$('b').value='vessel';drawPair();
 </script>
-<script id="photolab">
-const trace={cell:[],nucleus:[]};
-let pointer='centre',fx=.5,fy=.5,example=null;
-const pen=$('marks').getContext('2d');
-function chooseTool(tool){
-  pointer=tool;
-  for(const btn of $('drawModes').children)pressed(btn,btn.id===tool);
-  $('marks').setAttribute('aria-label','Current tracing tool · '+tool);
-  $('note').textContent=tool==='centre'?'Tap a cell to centre and enlarge it.':'Tap along the '+tool+' boundary in order. Use Undo to remove a point.';
-}
-function clearLines(){
-  trace.cell.length=trace.nucleus.length=0;
-  chooseTool('centre');
-  paint();
-}
-function resetView(){
-  fx=fy=.5;
-  $('zoom').value='1';
-}
-function paint(){
-  pen.clearRect(0,0,576,576);
-  for(const [name,colour] of [['cell','#fff'],['nucleus','#fede54']]){
-    const points=trace[name];
-    if(!points.length)continue;
-    pen.beginPath();
-    pen.moveTo(...points[0]);
-    for(const p of points.slice(1))pen.lineTo(...p);
-    if(points.length>=3)pen.closePath();
-    pen.lineWidth=6;pen.strokeStyle='#173935';pen.stroke();
-    pen.lineWidth=3;pen.strokeStyle=colour;pen.stroke();
-    for(const p of points){
-      pen.beginPath();pen.arc(...p,5,0,Math.PI*2);
-      pen.fillStyle=colour;pen.fill();
-      pen.strokeStyle='#173935';pen.lineWidth=2;pen.stroke();
-    }
-  }
-  $('undo').disabled=pointer==='centre'||!trace[pointer].length;
-  $('erase').disabled=!trace.cell.length && !trace.nucleus.length;
-  const m=traceStats(trace.cell,trace.nucleus);
-  $('nucleus').disabled=!m;
-  const num=trace.cell.length;
-  const more=m ? 'Circularity '+m.roundness.toFixed(2)+' · Relative span '+m.span.toFixed(2) :
-    num<4?'Cell · '+num+' / 4 points minimum':'Redraw a simple outline without crossing or repeating points.';
-  let note='Use more points along curved borders. Tap once per point, up to 100. Skip the nucleus step for mature RBCs.';
-  if(m){
-    note='A circle scores 1 on both measures. Long, narrow forms have a larger relative span and lower circularity. Sparse points change both scores.';
-    if(trace.nucleus.length || pointer==='nucleus'){
-      note=m.nc===null?(trace.nucleus.length<4?'Nucleus · '+trace.nucleus.length+' / 4 points minimum.':'Keep a single non-crossing nucleus trace strictly inside the cell outline.'):
-      'Nucleus-to-cytoplasm area ratio ≈ '+m.nc.toFixed(2)+' to 1. Cytoplasm equals traced cell area minus nuclear area.';
-    }
-  }
-  block($('metrics'),more,note);
-}
-for(const b of $('drawModes').children)b.onclick=()=>{
-  chooseTool(b.id);paint();
-  $('field').scrollIntoView({block:'nearest'});
-};
-$('undo').onclick=()=>{if(pointer!=='centre')trace[pointer].pop();paint();};
-$('erase').onclick=clearLines;
-$('recentre').onclick=()=>{resetView();notice();updatePhoto();};
-$('marks').onclick=event=>{
-  if(!photo||mode!=='own')return;
-  const r=$('marks').getBoundingClientRect();
-  const x=(event.clientX-r.left)/r.width,y=(event.clientY-r.top)/r.height;
-  if(Math.hypot(x-.5,y-.5)>.5)return;
-  if(pointer==='centre'){
-    const z=Number($('zoom').value);
-    fx+=(x-.5)/z;fy+=(y-.5)/z;
-    $('zoom').value=String(Math.max(z,3));
-    notice();updatePhoto();
-  }else if(trace[pointer].length<100){
-    trace[pointer].push([x*576,y*576]);paint();
-  }
-};
-function reportColour(){
-  $('measure').hidden=$('marks').hidden=!photo;
-  clearLines();
-  $('values').replaceChildren();$('stack').replaceChildren();
-  if(!photo){$('sampleSource').replaceChildren();return;}
-  // features(field) has already downsampled the unmarked image.
-  const shares=pixelShares(sampler.getImageData(0,0,128,128).data,128);
-  if(!shares)return;
-  const labels=['Blue / violet','Pink / red','Pale','Other'];
-  const colours=['#684387','#da7797','#faf5ee','#8a9e97'];
-  shares.forEach((v,i)=>{
-    const bar=el('span'),swatch=el('i'),value=el('div');
-    bar.style.width=v*100+'%';bar.style.background=swatch.style.background=colours[i];
-    value.append(swatch,labels[i]+' '+(v*100).toFixed(1)+'%');
-    $('stack').append(bar);$('values').append(value);
-  });
-}
-function placeImage(img,slide=null){
-  const w=img.naturalWidth,h=img.naturalHeight;
-  if(Math.min(w,h)<128){notice('Choose a photo at least 128 pixels across in each direction.');return;}
-  const side=Math.min(w,h);
-  photo=document.createElement('canvas');
-  photo.width=photo.height=Math.min(1728,side);
-  const c=photo.getContext('2d');
-  c.fillStyle='white';c.fillRect(0,0,photo.width,photo.height);
-  // The sample uses a square around the round and segmented cells in the lower right.
-  const left=slide?.id==='blood'?w-side:(w-side)/2;
-  c.drawImage(img,left,(h-side)/2,side,side,0,0,photo.width,photo.height);
-  // Local files can be opaque origins in some browsers. Detect that before using the shared canvas.
-  try { c.getImageData(0,0,1,1); } catch {
-    forgetPhoto();updatePhoto();
-    notice('This browser separates local image files. Use Open photo to select the JPEG directly, or use the portable HTML copy.');
-    return;
-  }
-  example=slide;
-  if(slide){
-    credit($('sampleSource'),slide);
-    $('prepType').value=slide.id==='blood'?'film':'he';
-    if(slide.id==='blood'){
-      fx=(.70*w-left)/side;fy=.86;$('zoom').value='5';
-    }
-  }
-  notice();updatePhoto();
-  $('field').scrollIntoView({block:'nearest'});
-}
-function samplePhoto(id){
-  forgetPhoto();updatePhoto();
-  const s=slideFor(id),img=new Image(),request=ticket;
-  notice('Opening the teaching photograph…');
-  img.onload=()=>{if(mode==='own'&&request===ticket)placeImage(img,s);};
-  img.onerror=()=>{if(mode==='own'&&request===ticket)notice('Check that the six JPEGs are beside index.html or use the portable copy.');};
-  img.src=s.file;
-}
-$('samplefilm').onclick=()=>samplePhoto('blood');
-$('samplehe').onclick=()=>samplePhoto('steat');
-$('prepType').onchange=()=>{notice();renderRefs();};
-</script>
+<script src="analysis.js"></script>
+<script src="lab.js"></script>
 </body></html>

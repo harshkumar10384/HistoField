@@ -6,6 +6,9 @@ import { runInNewContext, Script } from 'node:vm';
 
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script id="(\w+)">([\s\S]*?)<\/script>/g)];
+for(const [,file] of html.matchAll(/<script src="(\w+)\.js"><\/script>/g)){
+  scripts.push([null,file,readFileSync(new URL('./'+file+'.js',import.meta.url),'utf8')]);
+}
 const { describe, rankFields } = runInNewContext(
   scripts.find(m => m[1] === 'matcher')[2] + '\n({describe, rankFields})'
 );
@@ -24,11 +27,11 @@ const signature = fn => describe(pixels(fn),n);
 const bank = [checks,stripes].map(fn => ({ signature:signature(fn) }));
 
 test('every script parses and the document includes the camera and connection restriction',()=>{
-  assert.equal(scripts.length,6);
+  assert.equal(scripts.length,7);
   scripts.forEach(m => new Script(m[2]));
   assert.match(html,/capture="environment"/);
   assert.match(html,/connect-src 'none'/);
-  assert.doesNotMatch(html,/\b(fetch|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB)\b/);
+  assert.doesNotMatch(html+scripts.map(s=>s[2]).join(" "),/\b(fetch|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB)\b/);
 });
 test('rejects a malformed frame and ignores flat or low-contrast centres',()=>{
   assert.throws(()=>describe([1,2,3,4],n),/square RGBA/);
@@ -150,4 +153,173 @@ test('a narrow rectangle has lower circularity and greater relative span than a 
   const a=geom.traceStats(cellBox,[]), b=geom.traceStats([[0,0],[20,0],[20,5],[0,5]],[]);
   assert.ok(a.roundness>b.roundness && a.span<b.span);
   assert.ok(Math.abs(a.roundness-Math.PI/4)<1e-12);
+});
+
+// 0.3. The fixtures below are geometric and photometric controls, not patient images.
+const pure=scripts.filter(s=>['geometry','matcher','analysis'].includes(s[1])).map(s=>s[2]).join('\n');
+const hf=runInNewContext(pure+'\nHF');
+const near=(value,want,eps=1e-7)=>assert.ok(Number.isFinite(value)&&Math.abs(value-want)<=eps,value+' vs '+want);
+const raster=(fn,size=128)=>{
+  const data=new Uint8ClampedArray(4*size*size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++)data.set([...fn(x,y),255],4*(y*size+x));
+  return data;
+};
+const circle=(cx,cy,r,k=32)=>Array.from({length:k},(_,i)=>[cx+r*Math.cos(i*2*Math.PI/k),cy+r*Math.sin(i*2*Math.PI/k)]);
+
+test('portable version includes lab modules and permits no remote API requests',()=>{
+  const file=bundle();
+  assert.doesNotMatch(file,/<script src=|<link rel="stylesheet"/i);
+  assert.match(html,/style-src 'self'/);
+  assert.match(file,/connect-src 'none'/);
+  assert.match(file,/navigator\.mediaDevices\.getUserMedia\(\{audio:false/);
+  assert.match(file,/window.addEventListener\('pagehide'/);
+  assert.doesNotMatch(file,/\b(localStorage|sessionStorage|indexedDB|XMLHttpRequest|sendBeacon)\b/);
+  const embedded=[...file.matchAll(/<script(?: id="\w+")?>([\s\S]*?)<\/script>/g)];
+  assert.equal(embedded.length,scripts.length);
+  new Script(embedded.map(m=>m[1]).join('\n'));
+});
+test('source markup includes every statically referenced element and tool panel',()=>{
+  const ids=new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]));
+  const js=scripts.map(s=>s[2]).join('\n');
+  for(const [,key] of js.matchAll(/\b(?:stats|text|jump|block)\('([^']+)'/g))assert.ok(ids.has(key),key);
+  for(const [,key] of js.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.has(key),key);
+  for(const [,key] of html.matchAll(/\b(?:for|data-pane|data-tab)="([^"]+)"/g))assert.ok(ids.has(key),key);
+});
+test('all guided paths only reference real guide entries and valid choices',()=>{
+  const code=scripts.find(s=>s[1]==='lab')[2];
+  const sets=runInNewContext('('+code.split('const sets=')[1].split(';\n  let decisions')[0]+')');
+  assert.equal(Object.keys(sets).length,5);
+  for(const set of Object.values(sets)){
+    assert.equal(hf.clues(set,[]).open,true);
+    for(const [id,answers] of set.items){
+      assert.ok(records.some(r=>r.id===id),id);
+      assert.equal(answers.length,set.questions.length);
+      answers.forEach((s,i)=>{for(const k of s)assert.ok(Number(k)>0&&set.questions[i][k]);});
+      const choices=answers.map(s=>Number(s[0]||0));
+      assert.equal(hf.clues(set,choices).ranked[0].id,id);
+    }
+  }
+  assert.equal(hf.clues(sets.space,[1,1,0,0]).open,true);
+  assert.equal(hf.clues(sets.space,[2,2,2,1]).open,true);
+  assert.equal(hf.clues(sets.space,[2,2,2,2]).ranked[0].id,'vessel');
+});
+test('focus compares the same pattern, rejects blank shots and abstains when all fail',()=>{
+  const sharp=hf.analyse(pixels(stripes),n,'other').q;
+  const soft=hf.analyse(pixels((x,y)=>[0,1,2,3,4].reduce((s,i)=>s+stripes(x+i,y),0)/5),n,'other').q;
+  const white=hf.analyse(pixels(()=>255),n,'other').q;
+  const black=hf.analyse(pixels(()=>0),n,'other').q;
+  const lowRes=hf.analyse(pixels(stripes),n,'other',64).q;
+  assert.equal(sharp.stop.length,0);
+  assert.ok(sharp.focus>soft.focus);
+  assert.equal(hf.bestShot([soft,white,sharp,null,black]),2);
+  assert.equal(hf.bestShot([lowRes,null,white,black]),-1);
+  assert.equal(hf.bestShot([sharp,sharp]),0);
+  assert.throws(()=>hf.analyse([1,2],n,'he'),/square/);
+});
+test('texture statistics respond to stripes, uniform fields and rotation',()=>{
+  const v=hf.analyse(pixels(stripes),n,'film').q,h=hf.analyse(pixels((x,y)=>stripes(y,x)),n,'film').q;
+  const flat=hf.analyse(pixels(()=>94),n,'he').q;
+  near(v.angle,90);near(h.angle,0);
+  assert.ok(v.entropy>.9&&v.homogeneity<1);
+  near(flat.homogeneity,1);near(flat.entropy,0);
+  assert.equal(flat.angle,null);
+});
+test('a bright neutral patch can balance a cast without mutating input',()=>{
+  const image=raster(()=>[210,190,220]);
+  const w=hf.whitePoint(image,n,32,32);
+  const corrected=hf.balance(image,w);
+  assert.deepEqual(Array.from(corrected.slice(0,4)),[220,220,220,255]);
+  assert.equal(image[0],210);
+  assert.equal(hf.whitePoint(image,n,0,50),null);
+  assert.equal(hf.whitePoint(pixels(()=>90),n,64,64),null);
+});
+test('each nominal stain dominates its own simulated signal and never appears on a film',()=>{
+  for(const [key,vector] of [['h',[.65,.704,.285]],['e',[.072,.99,.105]]]){
+    const image=raster(()=>vector.map(a=>256*Math.exp(-a)-1));
+    const a=hf.analyse(image,n,'he');
+    assert.ok(a[key][1]>145&&a[key==='h'?'e':'h'][1]<5);
+    assert.equal(hf.layer(a,key).length,4*n*n);
+    assert.equal(hf.layer(hf.analyse(image,n,'film'),key),null);
+  }
+  const white=hf.analyse(pixels(()=>255),n,'he');
+  assert.equal(white.meanH,0);assert.equal(white.meanE,0);
+});
+test('isolated synthetic stain islands survive while a border fragment and a tiny dot do not',()=>{
+  const image=raster((x,y)=>[[43,64,7],[82,64,6],[10,64,5],[64,80,.6]].some(([cx,cy,r])=>
+    Math.hypot(x-cx,y-cy)<=r)?[55,28,115]:[226,157,172]);
+  const a=hf.analyse(image,n,'he');
+  const detected=hf.segment(a);
+  assert.equal(detected.points.length,2);
+  assert.ok(detected.dropped>0);
+  const r=hf.spacing(detected.points,a.q.count,.25);
+  near(r.medianSpacing,39*.25,.2);
+  assert.ok(r.medianAspect<=1.1&&r.manual===0);
+  assert.equal(hf.segment(hf.analyse(image,n,'other')).points.length,0);
+  assert.equal(hf.segment(hf.analyse(pixels(()=>50),n,'he')).points.length,0);
+});
+test('film detector uses a violet signal and ignores neutral regions',()=>{
+  const image=raster((x,y)=>Math.hypot(x-40,y-54)<7?[70,24,126]:Math.hypot(x-75,y-60)<6?[10,10,10]:[203,192,191]);
+  const a=hf.analyse(image,n,'film');
+  assert.equal(hf.segment(a).points.length,1);
+  assert.equal(a.meanH,null);
+});
+test('manually placed points affect spacing but cannot invent object areas',()=>{
+  const r=hf.spacing([{x:0,y:0},{x:3,y:4},{x:9,y:12}],100,2);
+  assert.equal(r.manual,3);near(r.medianSpacing,10);near(r.fieldArea,400);
+  assert.equal(r.medianDiameter,null);assert.equal(hf.spacing([],10,1).medianSpacing,null);
+});
+test('calibration survives resize and zoom without leaking into a different setup',()=>{
+  const scale=hf.calibrate([[108,215],[468,215]],100,1152,2,576);
+  near(hf.unitsPerPixel(1152,2,576,scale)*72,20);
+  near(hf.unitsPerPixel(1152,4,256,scale)*64,20);
+  assert.equal(hf.calibrate([[1,1],[2,2]],10,1152,2,576),null);
+  assert.equal(hf.calibrate([[0,1],[42,4]],-10,1152,2,576),null);
+  assert.equal(hf.unitsPerPixel(100,0,100),null);
+  const setup={value:scale,objective:'40',width:1920,height:1080},meta={...setup,kind:'photo'};
+  assert.ok(hf.reusable(setup,meta));
+  for(const variation of [{objective:'10'},{width:1080},{kind:'demo'},{objective:'unknown'}])
+    assert.ok(!hf.reusable(setup,{...meta,...variation}));
+});
+test('ellipse moments, areas and offsets respect scale, winding and rotation',()=>{
+  const outer=[[0,0],[20,0],[20,10],[0,10]],inner=[[10,3],[14,3],[14,7],[10,7]];
+  const r=hf.measure(outer,inner,.5);
+  near(r.cell.area,50);near(r.cell.perimeter,30);near(r.cell.aspect,2);
+  near(r.cell.orientation,0);near(r.cell.eccentricity,Math.sqrt(.75));
+  near(r.offset,1);near(r.nucleus.area,4);near(r.nc,4/46);near(r.cell.solidity,1);
+  const v=hf.measure(outer.map(([x,y])=>[y,x]),[],1);
+  near(v.cell.orientation,90);near(v.cell.aspect,2);
+  const concave=hf.measure([[0,0],[10,0],[10,10],[5,5],[0,10]],[],1);
+  near(concave.cell.solidity,.75);
+  assert.equal(hf.measure([[0,0],[10,0],[3,0],[3,5],[0,5]],[],1),null);
+});
+test('centre brightness is limited to near-round film outlines without a nucleus',()=>{
+  const c=circle(64,64,30),inner=circle(64,64,9,16);
+  const lum=Uint8Array.from({length:n*n},(_,i)=>Math.hypot(i%n+.5-64,Math.floor(i/n)+.5-64)<10?210:90);
+  near(hf.profile(lum,n,c,[],n,n,'film').centreMinusRim,120);
+  assert.equal(hf.profile(lum,n,c,[],n,n,'he').centreMinusRim,null);
+  assert.equal(hf.profile(lum,n,c,[],n,10,'film'),null);
+  const v=hf.profile(lum,n,c,inner,n,n,'film');
+  assert.equal(v.centreMinusRim,null);near(v.nucleusMean,210);near(v.nucleusSD,0);
+  assert.ok(v.cytoplasmMean<100);
+});
+const baseSetup={prep:'he',objective:'40',fieldUm:null,zoom:1,balanced:false};
+test('reference matching respects preparation, balance, objective and physical width',()=>{
+  const a=baseSetup;
+  for(const v of [{prep:'film'},{balanced:true},{objective:'unknown'},{fieldUm:100},{zoom:1.2}])
+    assert.equal(hf.comparable(a,{...a,...v}),false);
+  assert.ok(hf.comparable({...a,fieldUm:100},{...a,fieldUm:109,zoom:2}));
+  assert.ok(!hf.comparable({...a,fieldUm:100},{...a,fieldUm:115}));
+});
+test('matching handles ties, missing traces, conflicting cues and distant fields',()=>{
+  const ref=x=>({...baseSetup,signature:[x],colour:[x],pattern:[x],shape:[x]});
+  const a=ref(0),b=ref(.4);
+  assert.equal(hf.match(a,[a,b]).ranked[0].ref,a);
+  assert.equal(hf.match(a,[a,b],'shape').reason,null);
+  assert.equal(hf.match(a,[a,b],'texture').reason,null);
+  assert.equal(hf.match(a,[a,{...b,prep:'film'}]).reason,'references');
+  assert.equal(hf.match(a,[a,a]).reason,'close');
+  assert.equal(hf.match(a,[b,ref(.6)]).reason,'distant');
+  assert.equal(hf.match(a,[{...a,colour:[.25]},b]).reason,'conflict');
+  assert.equal(hf.match(a,[a,{...b,shape:null}],'shape').reason,'traces');
+  assert.equal(hf.match(null,[a,b]).reason,'quality');
 });

@@ -1,10 +1,10 @@
 # HistoField
 
-**When you see a pale circle in a microscope field, whose space is it?** A duct has a lumen shared by epithelial cells. A white adipocyte has a single intracellular lipid compartment. A cross-cut intestinal villus can put a tissue core right where you expected a lumen.
+**What makes a clear space a duct, a vessel or part of one cell?** HistoField is a phone-friendly microscopy study app. I started it as an MBBS student exploring how to describe a field through the eyepiece.
 
-HistoField is a mobile-friendly study tool for moving from individual cells to tissue architecture, organ identity and selected examples of injury. I started it as an MBBS student experimenting with a phone camera at the microscope.
+**[Try the app](#try-the-app)** · [109-entry guide](PATTERNS.md) · [Version 0.3 audit and validation plan](AUDIT.md) · [Methods](METHODS.md) · [Image credits](CREDITS.md)
 
-**[Read the 109-entry field guide](PATTERNS.md)** · [Try the app](#try-the-app) · [How the photo lab works](#how-the-photo-lab-works) · [Image credits](CREDITS.md)
+In **0.3**, compare focus across captures, separate approximate H&E channels, review detected regions and measure a traced cell. A local notebook links observations at multiple magnifications. The exercises use six labelled photographs. The app has no trained organ or disease classifier. Use it for education only.
 
 | Where are the nuclei? | Which outlines survive? |
 |:---:|:---:|
@@ -15,53 +15,56 @@ Different magnifications and preparations. [Kidney by Uwe Gille, CC BY-SA 3.0](h
 
 ## Try the app
 
-1. [Download the repository ZIP](https://github.com/harshkumar10384/HistoField/archive/refs/heads/main.zip) or choose **Code → Download ZIP**. Extract it and open **index.html** in a browser. Keep the six JPEGs beside it.
-2. In **Slides**, tap a feature to enlarge it, then answer the question. Use the named zoom targets to check the reasoning. **Show explanation** skips a question without scoring it. The two paired exercises compare renal cortex with infarction and adipose tissue with fatty liver.
-3. In **Guide**, try “teardrop”, “brush border” or “infarct”. Each entry gives a feature, its location, a possible pitfall and sources. **Compare** puts any two entries side by side.
-4. In **Photo lab**, choose **Try a blood film**. The crop centres a round nucleated cell. Choose **Cell**, tap along the outer boundary in order, then choose **Nucleus** and trace it. More points improve a curved outline. Use **Undo point** to correct one mark. If adjacent cells hide the margin, skip the measurement.
-5. For a second exercise, try **Drawings** to see how a simple texture comparison behaves on synthetic shapes.
+[Download the repository ZIP](https://github.com/harshkumar10384/HistoField/archive/refs/heads/main.zip) and extract it. Open **index.html** with the JavaScript, CSS and image files beside it. If the browser restricts access to local files, use the portable build described below or open an individual photograph through **Open photos**.
 
-Some browsers isolate local files. If a sample will not open in the lab, choose the JPEG through **Open photo**. To make a one-file offline copy with a recent Node.js installation, run `node build.mjs --bundle` and open `HistoField-0.2.html`. You can also run `python3 -m http.server 8000 --bind 127.0.0.1` in this directory and open [localhost](http://127.0.0.1:8000).
+Three short experiments require no microscope.
 
-## What the guide covers
+1. **Photo lab → Ruler demo.** Select Ruler and tap the end ticks labelled 0 and 100. Calibrate with 100 µm. Tap opposite edges of the purple circle. A careful measurement should give about 20 µm. Repeat after changing crop and compare. This is a synthetic target.
+2. **Photo lab → Liver H&E → Spots.** Compare the colour image with the H and E views. Hide and reveal the candidate rings. Select **Add or remove** to correct obvious mistakes. Try a stricter threshold and see which regions disappear.
+3. **Photo lab → Blood film → Measure.** Trace the central cell in order with **Cell**, then its nucleus with **Nucleus**. Use **Identify → White cells on a film** to compare your observations with the guide. If the cell boundary is ambiguous, skip the trace.
 
-| Section | Entries | A useful comparison |
-|---|---:|---|
-| Stain and preparation | 10 | H&E, lipid extraction, ground and decalcified bone |
-| Peripheral blood film | 20 | Pencil cells and teardrops, lymphocytes and basophils |
-| Tissue cells | 23 | Fibroblasts, smooth muscle cells, enterocytes and goblet cells |
-| Architecture | 26 | Duct, vessel, adipocyte, renal tubule and bowel wall |
-| Organs | 20 | Duodenum, jejunum, ileum, colon and appendix |
-| Selected pathology | 10 | Preserved renal cortex and coagulative necrosis |
+## From cells to organs
 
-The six photographs are teaching examples at different scales. The [study guide](PATTERNS.md) links to additional teaching slides and references, including Histology Guide, the University of Leeds, ASH Image Bank and WebPath. Atlas references give figure numbers. No textbook scans are included.
+**Slides** includes six zoomable cases with explanations, directed zoom targets and links to the lab. **Guide** covers 10 entries on preparation, 20 on blood films, 23 on tissue cells, 26 on architecture, 20 on organs and 10 on pathological changes. **Compare** puts any two entries side by side. The original synthetic matching exercise is under **Photo lab → Drawings**.
 
 ## How the photo lab works
 
-Use only permitted teaching material without names, identifiers or slide labels. On supported phones, use **Take photo** at the eyepiece. If a picker opens, use the normal camera app first. JPEG, PNG and WebP files up to 20 MB and at least 128 pixels on both sides are accepted.
+| Tool | What to do | What to watch for |
+|---|---|---|
+| Capture | Take a photo, open up to six repeated shots or try **Live focus → Start camera → Best of five**. | Hold the same field at the same scale. Noise and tissue detail can raise the focus score. |
+| Inspect | Set the preparation and objective. Exclude the dark eyepiece rim, check warnings and inspect channels. | H and E are estimates only for H&E sections. Use neutral correction only on known clear glass. |
+| Spots | Review the detected marks, edit them or start empty. Check spacing, equivalent diameter and calibrated density. | One region can contain several nuclei. Debris and platelets can be selected. Density counts marks across the whole ring, including blank space. |
+| Measure | Use the ruler or manually outline a cell and one intact nucleus. For a near-round red cell in film mode, leave the nucleus blank to compare centre and rim brightness. | Real lengths need a known interval. The objective label alone cannot give µm. |
+| Identify | Describe a clear space, a blood cell, gut architecture or a low-power organ landmark. Follow suggested comparisons. | Suggestions come solely from your answers. Unsure is valid. |
+| Match | Save two different reference crops and compare a third. Try the original texture baseline, combined features or the variant with traced shape. | A similar image can show unrelated tissue. The app can report an inconclusive result. |
+| Notebook | Choose a set for one slide. Log each field before changing views. Start a new set for the next slide. Export measurements as JSON. | Linked fields are grouped manually. Automatic alignment and reconstruction are outside this version. |
 
-- **Crop and colour.** Tap a feature in Centre mode, then adjust the crop. The app downsamples it to 128 × 128 pixels and samples a circle with radius 42.5% of the side. Fixed RGB thresholds group the displayed colours. These are approximate pixel shares. White balance, glare, background and section thickness can change them. They cannot quantify stain uptake or count cells.
-- **Manual shape measurements.** Each outline is a polygon with 4–100 ordered points. Circularity is 4π × area / perimeter². Relative span is the longest distance between traced points divided by the diameter of an equal-area circle. A valid nested nuclear outline gives the two-dimensional nuclear area divided by the residual cytoplasmic area. Crossing or touching outlines cannot yield a ratio. No size calibration or automatic segmentation is performed.
-- **Texture baseline.** Save two different references in one preparation group. Photograph a third field at the same objective and choose **Compare with references**. The algorithm measures standardised brightness differences over six pixel distances in four directions plus one measure of edge orientation. It ranks these seven-value vectors by Euclidean distance. A nearest neighbour can still be a poor match. Very low contrast blocks comparison. Traces and colour shares never determine the ranking.
-- **Privacy.** The browser holds up to six reference thumbnails and signatures in memory. The app does not upload photos or write to browser storage. Reloading clears the session. The device’s camera and photo apps may store or sync a copy independently. External reading links open separate websites.
+### Calibrate a real field
 
-## Development and checks
+Photograph a stage micrometer using the intended phone lens, optical setup, resolution and zoom. Set the objective before calibration. Use two well-separated ticks and enter the real separation in µm. Open the tissue photo and choose **Measure → Set a scale in µm → Reuse same setup** only after checking the setup. Reuse is limited to matching image dimensions and a matching known objective within the session. Changing the objective clears the active scale. The lab handles its own digital crop separately.
 
-The app source, exercise data and guide records live in `index.html`. Edit the JSON blocks named `guideData` and `slideData` there, then rebuild the Markdown files. No package installation is needed.
+### Camera and privacy
+
+Use permitted, non-identifying teaching fields only. Keep names and labels out of frame. The app accepts JPEG, PNG and WebP files up to 20 MB each and at least 128 pixels on both sides. Live capture requires supported camera access and permission. If unavailable, use Take photo or Open photos. The camera request excludes audio. The stream stops after a successful capture, on cancellation, when leaving the lab or when the page becomes hidden.
+
+The app makes no upload requests and writes no browser storage. Reload or Clear lab to discard references, scales and notebook entries. The optional JSON export excludes image bytes, original filenames, free-text names and EXIF. Keep exports and source photos private. The device’s own camera app may save or sync photos separately. External reference links open other sites.
+
+## Build and test
+
+Run with a recent Node.js installation from the repository root. No package installation is required.
 
 ```sh
-node build.mjs
+node build.mjs --bundle
 node --test test.mjs
 ```
 
-The tests check the original texture baseline, colour bins, polygon geometry, search, preparation groups, source references, photo credits and portable packaging. They check software behaviour only.
+The build regenerates the guide and photo credits, then produces **HistoField-0.3.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
 
-## Next experiment
+- `index.html` contains the interface, study records, quiz, drawing exercise and original baseline.
+- `analysis.js` contains image measurements and comparison rules.
+- `lab.js` manages photo input, annotation, observation prompts and export. `lab.css` styles the lab.
+- `test.mjs` checks software behaviour on numerical examples and structured data. It does not evaluate clinical accuracy.
 
-Can a student locate the same structure twice under different lighting? Begin with instructor-labelled fields containing a duct, a vessel or an adipocyte. Record the preparation, objective, device, field identifier, visible lining and a reason to mark a field uncertain. Repeat a view after changing one condition. Count disagreements and abstentions separately. Keep all views of each slide together, and split by patient where relevant, before assessing any future model on unseen slides and devices.
+[Report a reproducible issue or propose a guide correction](https://github.com/harshkumar10384/HistoField/issues) using an included sample, expected behaviour and observed behaviour. Leave out private photographs and textbook scans.
 
-**Educational prototype.** The exercises use known labels. Unknown photographs receive descriptive measurements and optional texture comparisons. There is no trained classifier, clinical validation or independent specialist review. Do not use for patient care.
-
-[Report a correction or reproducible issue](https://github.com/harshkumar10384/HistoField/issues) with the entry name, a published reference or steps to reproduce. Leave out patient details, textbook scans and clinical images.
-
-[MIT licence](LICENSE) for original code, teaching text and drawings. The [photographs retain their individual terms](CREDITS.md).
+[MIT licence](LICENSE) for original code, study text and drawings. [Each photograph retains its own terms](CREDITS.md).
