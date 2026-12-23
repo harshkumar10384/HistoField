@@ -18,6 +18,8 @@ export function credits() {
   for (const {file,link:url,credit:[title,author,lic]} of cases)
     lines.push('| '+link([file,file])+' | '+link([title,url])+' | '+author+' | '+link(licences[lic])+' |');
   lines.push('','The same terms apply to the images embedded in the portable copy. The app can enlarge areas or show temporary colour, edge and annotation overlays for study. The included photo files are unchanged. No endorsement by the creators is implied.','');
+  lines.push('## Cell examples and model', '',
+    'The five enlarged RGB examples in White cell practice come from BloodMNIST, [MedMNIST v2](https://doi.org/10.5281/zenodo.10519652) by Yang et al. (2023), based on [Acevedo et al. (2020)](https://doi.org/10.1016/j.dib.2020.105474). The source crops use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The validation indices in display order are 0, 3, 4, 1 and 9. The arrays retain the original released RGB samples. The model parameters were trained locally on the training split. See [SCANNING.md](SCANNING.md) for methods and results.','');
   return lines.join('\n');
 }
 export function manual() {
@@ -45,7 +47,9 @@ export function bundle(){
   for(const [file,tag,kind] of [
     ['lab.css','<link rel="stylesheet" href="lab.css">','style'],
     ['analysis.js','<script src="analysis.js"></script>','script'],
-    ['lab.js','<script src="lab.js"></script>','script']
+    ['lab.js','<script src="lab.js"></script>','script'],
+    ['scan.css','<link rel="stylesheet" href="scan.css">','style'],
+    ...['scanCore','weights','network','scanner'].map(k=>[k+'.js','<script src="'+k+'.js"></script>','script'])
   ]){
     const code=readFileSync(local(file),'utf8');
     if(result.split(tag).length!==2||code.includes('</'+kind+'>'))throw Error('Cannot bundle '+file);
@@ -61,5 +65,5 @@ export function bundle(){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   writeFileSync(local('PATTERNS.md'),manual());
   writeFileSync(local('CREDITS.md'),credits());
-  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.3.html'),bundle());
+  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.4.html'),bundle());
 }

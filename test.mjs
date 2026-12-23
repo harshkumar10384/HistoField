@@ -27,7 +27,7 @@ const signature = fn => describe(pixels(fn),n);
 const bank = [checks,stripes].map(fn => ({ signature:signature(fn) }));
 
 test('every script parses and the document includes the camera and connection restriction',()=>{
-  assert.equal(scripts.length,7);
+  assert.equal(scripts.length,11);
   scripts.forEach(m => new Script(m[2]));
   assert.match(html,/capture="environment"/);
   assert.match(html,/connect-src 'none'/);
@@ -322,4 +322,130 @@ test('matching handles ties, missing traces, conflicting cues and distant fields
   assert.equal(hf.match(a,[{...a,colour:[.25]},b]).reason,'conflict');
   assert.equal(hf.match(a,[a,{...b,shape:null}],'shape').reason,'traces');
   assert.equal(hf.match(null,[a,b]).reason,'quality');
+});
+
+// 0.4. The scan route and detection fixtures are deliberately independent of the model.
+const scan=runInNewContext(scripts.find(s=>s[1]==='scanCore')[2]+'\nScanCore',{Math});
+const net=runInNewContext(scripts.filter(s=>['weights','network'].includes(s[1])).map(s=>s[2]).join('\n')+
+  '\n({model:cellWeights,api:CellNet})',{Math,atob});
+test('a stage sweep reverses only on a vertical step',()=>{
+  const sequence=scan.route(3,4);
+  assert.equal(sequence.map(a=>a.row+','+a.col).join(' '),'0,0 0,1 0,2 0,3 1,3 1,2 1,1 1,0 2,0 2,1 2,2 2,3');
+  assert.deepEqual(Array.from(sequence,t=>t.n),Array.from({length:12},(_,i)=>i+1));
+  assert.throws(()=>scan.route(0,2));assert.throws(()=>scan.plan(1,3,0));
+});
+test('each pixel has one core owner even for odd sizes, thin borders and a single tile',()=>{
+  for(const [w,h,step] of [[3,19,5],[777,421,384],[256,256,256],[388,769,384],[129,128,512]]){
+    const owner=new Uint8Array(w*h),path=scan.plan(w,h,step);
+    for(const t of path){
+      assert.ok(t.left>=0&&t.top>=0&&t.width+t.left<=w&&t.height+t.top<=h);
+      assert.ok(t.left<=t.x&&t.top<=t.y&&t.left+t.width>=t.x+t.w&&t.top+t.height>=t.y+t.h);
+      for(let y=t.y;y<t.y+t.h;y++)for(let x=t.x;x<t.x+t.w;x++)owner[y*w+x]++;
+    }
+    assert.ok(owner.every(a=>a===1));
+  }
+});
+test('coverage counts core area only and stays incomplete if one tile is missed',()=>{
+  const ts=scan.plan(901,440);
+  ts.forEach(t=>t.done=true);
+  assert.equal(scan.coverage(ts).percent,100);
+  ts[2].done=false;
+  assert.equal(scan.coverage(ts).scanned,901*440-ts[2].w*ts[2].h);
+  assert.ok(scan.coverage(ts).percent<100);
+  assert.equal(scan.coverage([]).percent,0);
+});
+function survey(w,h,step,paint,mode='film'){
+  const ts=scan.plan(w,h,step),b=[],r=[];
+  for(const t of ts){
+    const a=new Uint8ClampedArray(t.width*t.height*4);
+    for(let y=0;y<t.height;y++)for(let x=0;x<t.width;x++)
+      a.set([...paint(x+t.left,y+t.top),255],4*(x+y*t.width));
+    const m=scan.measure(a,t,mode);
+    t.q=m.q;t.done=true;b.push(...m.blueRegions);r.push(...m.reds);
+  }
+  return {ts,b,r,...scan.select(ts,mode,b,r)};
+}
+const paper=[244,239,234],violet=[77,27,130],rose=[184,75,100];
+test('a simulated violet mark on a four-way seam is found once',()=>{
+  const z=survey(256,256,128,(x,y)=>Math.hypot(x-127.5,y-127.5)<21?violet:paper);
+  assert.equal(z.b.length,1);
+  assert.equal(z.b[0].x,128);assert.equal(z.b[0].y,128);assert.equal(z.b[0].tile,3);
+});
+test('twelve isolated synthetic targets survive the route including turns and seams',()=>{
+  const points=[[9,9],[65,63],[127,63],[179,64],[140,91],[89,87],[31,82],[11,126],[85,128],[126,133],[143,151],[181,181]];
+  const z=survey(192,192,64,(x,y)=>points.some(([cx,cy])=>Math.hypot(cx-x,cy-y)<6)?violet:paper);
+  assert.equal(z.b.length,12);
+  for(const [cx,cy] of points)assert.ok(z.b.some(p=>Math.hypot(p.x-cx,p.y-cy)<1));
+});
+test('a blank slide gets a quality warning and zero cell labels',()=>{
+  const z=survey(136,159,384,()=>paper);
+  assert.equal(z.items[0].kind,'quality');assert.equal(scan.tally(z.items).labelled,0);
+  assert.equal(z.b.length+z.r.length,0);
+});
+test('a soft patch in an otherwise sharp tile is queued with its own coordinates',()=>{
+  const z=survey(224,224,384,(x,y)=>{
+    const v=x>=112&&y<112?80+Math.floor((x-112)*1.2):((x>>2)%2?80:200);
+    return [v,v,v];
+  });
+  const issue=z.items.find(p=>p.kind==='quality');
+  assert.equal(issue.reason,'Possible blur');assert.ok(issue.x>=112&&issue.y<112);
+});
+test('straight and curved silhouettes are geometry prompts, with no disease labels',()=>{
+  const z=survey(190,164,384,(x,y)=>{
+    if((x-46)**2/31**2+(y-38)**2/7**2<1)return rose;
+    if(Math.abs(x-117)<34&&Math.abs(y-(88+.019*(x-117)**2))<6)return rose;
+    return paper;
+  });
+  const shapes=z.items.filter(p=>p.kind==='red');
+  assert.equal(shapes.length,2);
+  assert.ok(shapes.some(p=>p.reason==='Elongated outline'));
+  assert.ok(shapes.some(p=>p.reason==='Curved outline'));
+  assert.ok(shapes.every(p=>!p.model&&!p.decision));
+});
+test('tissue mode can queue an area outlier without applying the white-cell network',()=>{
+  const z=survey(192,180,128,(x,y)=>Math.hypot(x-120,y-108)<18||
+    (y<58&&Math.hypot((x%27)-12,(y%30)-14)<4)?violet:paper,'tissue');
+  assert.ok(z.items.some(p=>p.kind==='tissue'&&p.span>30));
+  assert.ok(z.items.every(p=>p.kind!=='red'&&!p.model));
+});
+test('a suppressed near-duplicate does not suppress two separate neighbours',()=>{
+  const a=[1,2,20].map(x=>({x,y:30,span:15,kind:'violet'}));
+  assert.equal(scan.unique(a).length,2);
+});
+test('only human observations count, including after a correction',()=>{
+  const a=[{kind:'quality',decision:'Checked area'},{kind:'manual',decision:'Unresolved'},
+    {kind:'violet',model:{label:'Monocyte'}},{kind:'red',decision:'Dismissed'},{kind:'manual',decision:'Lymphocyte'}];
+  const r=scan.tally(a);
+  assert.equal(r.suggestions,2);assert.equal(r.attention,1);assert.equal(r.pending,1);
+  assert.equal(r.labelled,1);assert.equal(r.labels.Lymphocyte,1);assert.equal(r.labels.Monocyte,undefined);
+  a[4].decision='Neutrophil';assert.equal(scan.tally(a).labels.Lymphocyte,undefined);
+});
+test('cropped, low-power, colour-shifted and incomplete inputs trigger guards',()=>{
+  const api=net.api,example=api.bytes(net.model.examples[0].rgb);
+  assert.match(api.gate(example,'4',50,false),/Low power/);
+  assert.match(api.gate(example,'10',100,false),/Low power/);
+  assert.match(api.gate(example,'40',20,false),/few/);
+  assert.match(api.gate(example,'100',70,true),/edge/);
+  assert.match(api.gate(new Uint8Array(2352),'100',80,false),/exposure/);
+  assert.throws(()=>api.logits([0,1,2]),/RGB/);
+  const shifted=example.slice();
+  for(let i=0;i<784;i++)if(Math.hypot(i%28-13.5,Math.floor(i/28)-13.5)>=11)shifted.set([190,190,190],3*i);
+  assert.match(api.gate(shifted,'100',100,false),/colours/);
+});
+test('inference matches the exported network on fixed validation examples, including a mistake',()=>{
+  const outputs=Array.from(net.model.examples,p=>net.api.classify(net.api.bytes(p.rgb)).label);
+  assert.deepEqual(outputs,['Basophil','Eosinophil','Lymphocyte','Monocyte','Monocyte']);
+  assert.equal(net.model.examples[4].label,'Neutrophil');
+  assert.equal(net.model.target.length,5);assert.equal(net.model.names.length,8);
+});
+test('published held-out browser counts reconcile with the raw network and class rows',()=>{
+  const results=JSON.parse(readFileSync(new URL('browser-metrics.json',import.meta.url),'utf8'));
+  const raw=JSON.parse(readFileSync(new URL('metrics.json',import.meta.url),'utf8'));
+  const rows=Object.values(results.perClass);
+  for(const [k,v] of [['total','total'],['shown','suggestions'],['correct','correct']])
+    assert.equal(rows.reduce((s,r)=>s+r[k],0),results[v]);
+  assert.equal(results.total,3421);
+  assert.equal(results.wrongClass+results.outsideFive+results.correct,results.suggestions);
+  assert.equal(results.withoutCropCheck.correct,raw.test.correct_shown);
+  assert.equal(results.withoutCropCheck.suggestions,raw.test.shown_wbc+raw.test.shown_other);
 });

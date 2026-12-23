@@ -1,10 +1,12 @@
 # HistoField
 
-**What makes a clear space a duct, a vessel or part of one cell?** HistoField is a phone-friendly microscopy study app. I started it as an MBBS student exploring how to describe a field through the eyepiece.
+**How can I scan a field systematically and find the same cell again?** HistoField is a phone-friendly microscopy study app. I started it as an MBBS student exploring how to describe a field through the eyepiece.
 
-**[Try the app](#try-the-app)** · [109-entry guide](PATTERNS.md) · [Version 0.3 audit and validation plan](AUDIT.md) · [Methods](METHODS.md) · [Image credits](CREDITS.md)
+**[Try the app](#try-the-app)** · [109-entry guide](PATTERNS.md) · [Scan and model results](SCANNING.md) · [Previous lab audit](AUDIT.md) · [Methods](METHODS.md) · [Image credits](CREDITS.md)
 
-In **0.3**, compare focus across captures, separate approximate H&E channels, review detected regions and measure a traced cell. A local notebook links observations at multiple magnifications. The exercises use six labelled photographs. The app has no trained organ or disease classifier. Use it for education only.
+In **0.4**, follow a zigzag scan across one photo, or work through a grid of manually captured microscope fields. Revisit flagged locations, attach a higher-power view and count your own observations. The app can compare centred white cells with five groups. Its suggestions and shape prompts can be wrong. Use this for study only.
+
+**[Scan walkthrough and measured limitations](SCANNING.md)** · [Test-set counts](browser-metrics.json)
 
 | Where are the nuclei? | Which outlines survive? |
 |:---:|:---:|
@@ -17,7 +19,11 @@ Different magnifications and preparations. [Kidney by Uwe Gille, CC BY-SA 3.0](h
 
 [Download the repository ZIP](https://github.com/harshkumar10384/HistoField/archive/refs/heads/main.zip) and extract it. Open **index.html** with the JavaScript, CSS and image files beside it. If the browser restricts access to local files, use the portable build described below or open an individual photograph through **Open photos**.
 
-Three short experiments require no microscope.
+Start with **Scan → Start scan**. The example blood film takes 28 tiles. Open **Violet** to review the main stained regions. The colours of this example are outside the network’s usual range, so use **Study guide** for comparison. Scroll to **White cell practice** to try five labelled BloodMNIST crops, including an incorrect prediction.
+
+**Stage grid** tracks manually supplied photos. **Link a closer photo** attaches another image to the selected location. The coverage percentage describes one decoded photo. It cannot guarantee that every cell on a physical slide has been found.
+
+Three more experiments require no microscope.
 
 1. **Photo lab → Ruler demo.** Select Ruler and tap the end ticks labelled 0 and 100. Calibrate with 100 µm. Tap opposite edges of the purple circle. A careful measurement should give about 20 µm. Repeat after changing crop and compare. This is a synthetic target.
 2. **Photo lab → Liver H&E → Spots.** Compare the colour image with the H and E views. Hide and reveal the candidate rings. Select **Add or remove** to correct obvious mistakes. Try a stricter threshold and see which regions disappear.
@@ -47,7 +53,7 @@ Photograph a stage micrometer using the intended phone lens, optical setup, reso
 
 Use permitted, non-identifying teaching fields only. Keep names and labels out of frame. The app accepts JPEG, PNG and WebP files up to 20 MB each and at least 128 pixels on both sides. Live capture requires supported camera access and permission. If unavailable, use Take photo or Open photos. The camera request excludes audio. The stream stops after a successful capture, on cancellation, when leaving the lab or when the page becomes hidden.
 
-The app makes no upload requests and writes no browser storage. Reload or Clear lab to discard references, scales and notebook entries. The optional JSON export excludes image bytes, original filenames, free-text names and EXIF. Keep exports and source photos private. The device’s own camera app may save or sync photos separately. External reference links open other sites.
+The app makes no upload requests and writes no browser storage. Reload to clear both workspaces. Clear scan and Clear lab reset their own data independently. The optional JSON export excludes image bytes, original filenames, free-text names and EXIF. Keep exports and source photos private. The device’s own camera app may save or sync photos separately. External reference links open other sites.
 
 ## Build and test
 
@@ -58,11 +64,13 @@ node build.mjs --bundle
 node --test test.mjs
 ```
 
-The build regenerates the guide and photo credits, then produces **HistoField-0.3.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
+The build regenerates the guide and photo credits, then produces **HistoField-0.4.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
 
 - `index.html` contains the interface, study records, quiz, drawing exercise and original baseline.
 - `analysis.js` contains image measurements and comparison rules.
 - `lab.js` manages photo input, annotation, observation prompts and export. `lab.css` styles the lab.
+- `scanCore.js` plans the route and measures regions. `scanner.js` manages field maps, the stage grid, closer views and export. `scan.css` styles the scanner.
+- `network.js` and `weights.js` run the cell network locally. See [training and model checks](SCANNING.md) for the optional Python and Node workflow.
 - `test.mjs` checks software behaviour on numerical examples and structured data. It does not evaluate clinical accuracy.
 
 [Report a reproducible issue or propose a guide correction](https://github.com/harshkumar10384/HistoField/issues) using an included sample, expected behaviour and observed behaviour. Leave out private photographs and textbook scans.

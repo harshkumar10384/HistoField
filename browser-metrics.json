@@ -1,0 +1,58 @@
+{
+  "total": 3421,
+  "eligible": 2937,
+  "suggestions": 1915,
+  "correct": 1868,
+  "wrongClass": 13,
+  "outsideFive": 34,
+  "withoutCropCheck": {
+    "suggestions": 1940,
+    "correct": 1890
+  },
+  "reasons": {
+    "Centre one stained cell and adjust the crop.": 434,
+    "The crop colours differ from the training images. Use the guide and review manually.": 50
+  },
+  "perClass": {
+    "Basophil": {
+      "total": 244,
+      "shown": 199,
+      "correct": 195
+    },
+    "Eosinophil": {
+      "total": 624,
+      "shown": 607,
+      "correct": 605
+    },
+    "Erythroblast": {
+      "total": 311,
+      "shown": 8,
+      "correct": 0
+    },
+    "Immature granulocyte": {
+      "total": 579,
+      "shown": 26,
+      "correct": 0
+    },
+    "Lymphocyte": {
+      "total": 243,
+      "shown": 219,
+      "correct": 219
+    },
+    "Monocyte": {
+      "total": 284,
+      "shown": 213,
+      "correct": 209
+    },
+    "Neutrophil": {
+      "total": 666,
+      "shown": 643,
+      "correct": 640
+    },
+    "Platelet": {
+      "total": 470,
+      "shown": 0,
+      "correct": 0
+    }
+  }
+}

@@ -800,7 +800,7 @@ function renderRefs(){
   $('studySet').onchange=renderBook;
   $('newSet').onclick=()=>{newSet();renderBook();};
   function exportData(){
-    return {version:'0.3',purpose:'Education only. Spot marks are unverified.',
+    return {version:'0.4',purpose:'Education only. Spot marks are unverified.',
       coordinates:'Top-left origin in decoded source pixels. Crop is left, top, side. Geometry centroids are crop-relative in the field unit. Areas use the squared unit.',
       colourOrder:['blue-violet','pink-red','pale','other'],circleRadiusFraction:HF.roi,records:book.map(b=>b.row)};
   }
@@ -915,6 +915,10 @@ function renderRefs(){
     showTools(pane,false);
   }
   function suspend(){stopLive();job++;pending=false;notice();}
+  $('sendScan').onclick=()=>{
+    if(!current||current.kind==='demo')return notice('Open a photo or teaching field to scan it.');
+    scanDesk.fromLab(current.image,prep(),objective(),current.slide?.id,current.width,current.height);
+  };
   return {activate,suspend,sample,stopLive};
 })();
 

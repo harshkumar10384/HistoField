@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>HistoField · Histology to pathology</title>
+<title>HistoField · Microscopy study lab</title>
 <style>
 :root{--ink:#153731;--teal:#096456;--paper:#f6f6f0;--line:#d5dfd8;--muted:#4a665e;--white:#fffefa;--pale:#e9f3ed;--dark:#102e29;--accent:#ceedd8}
 *{box-sizing:border-box}
@@ -185,6 +185,7 @@ a {color:var(--teal);text-underline-offset:3px}
 }
 </style>
 <link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="scan.css">
 </head>
 <body>
 <header>
@@ -193,12 +194,127 @@ a {color:var(--teal);text-underline-offset:3px}
 </header>
 <main>
 <nav id="tabs" aria-label="Study mode">
- <button data-tab="slides" aria-pressed="true">Slides</button>
+ <button data-tab="scan" aria-pressed="true">Scan</button>
+ <button data-tab="slides" aria-pressed="false">Slides</button>
  <button data-tab="guide" aria-pressed="false">Guide</button>
  <button data-tab="pair" aria-pressed="false">Compare</button>
  <button data-tab="lab" aria-pressed="false">Photo lab</button>
 </nav>
-<section id="slides" aria-label="Microscopy cases">
+<section id="scan" aria-label="Scan and review">
+  <div class="intro row">
+    <div><h1>Scan the field</h1><p>Scan in rows, then review the marked areas.</p></div>
+    <div class="mode" role="group" aria-label="Scan workflow">
+      <button id="oneMode" aria-pressed="true">One image</button><button id="stageMode" aria-pressed="false">Stage grid</button>
+    </div>
+  </div>
+  <section id="stagePlan" hidden aria-label="Manual microscope stage">
+    <div class="stageSetup">
+      <div><h2>Plan your sweep</h2><p class="small">Start at the top left. Move the stage by hand, keep a little overlap and follow the numbered fields.</p></div>
+      <div class="scActions"><label>Rows<select id="rowCount"></select></label><label>Columns<select id="colCount"></select></label><button id="makeGrid">Set grid</button></div>
+    </div>
+    <div id="gridSlots" role="group" aria-label="Stage positions"></div>
+    <div class="row"><p id="gridMessage" role="status"></p><button id="nextSlot">Next gap →</button></div>
+    <p class="small" id="stageCounts"></p><p id="stageLabels" hidden></p>
+  </section>
+  <div id="scanAlert" role="alert" class="warn" hidden></div>
+  <div id="scanWork">
+    <div class="scanLeft">
+      <section class="viewer" aria-label="Field map">
+        <div class="row"><strong id="fieldName">Peripheral blood film</strong><span class="mini" id="mapInfo"></span></div>
+        <div class="scImage"><canvas id="overview" width="920" height="540" role="img" aria-label="Full field and zigzag route. Use tile controls below for keyboard navigation."></canvas>
+          <div id="mapEmpty" hidden>Choose a photo of this position</div>
+        </div>
+        <div class="scLegend"><span class="key routeKey">Path</span><span class="key seenKey">Scanned</span><span class="key flagKey">Review</span><button id="scOverlay" aria-pressed="true">Hide map</button></div>
+        <div id="scBar"><div id="scFill"></div></div>
+        <div class="row scProgress"><span id="scanStatus" role="status">Getting the field ready…</span><strong id="coverage">0%</strong></div>
+      </section>
+      <div class="scActions mapActions" id="mapActions" hidden>
+        <button id="prevTile" aria-label="Previous tile">←</button>
+        <label><select id="tilePick" aria-label="Go to tile"></select></label>
+        <button id="nextTile" aria-label="Next tile">→</button>
+        <button id="pinMode" aria-pressed="false">+ Pin</button>
+      </div>
+      <p class="small" id="tapHint">Coverage measures the pixels processed in this image. A scan can miss cells.</p>
+      <p id="sourceCredit"></p>
+      <div id="fieldTotals" hidden>
+        <h3>Your count</h3><p class="small">Only labels you save enter this tally. Check overlaps before counting again.</p>
+        <div id="labelTotals"></div>
+      </div>
+    </div>
+    <div class="scanRight pane">
+      <section id="scanSetup" aria-label="Scan controls">
+        <span class="eyebrow" id="setupTitle">Select a field</span>
+        <div class="scActions acquire">
+          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Take photo<input id="scCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 17l5-5 4 4 5-6 4 5"/><circle cx="8" cy="8" r="1"/></svg>Open image<input id="scFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        </div>
+        <label id="sampleChooser">Or try a teaching slide<select id="scanSample"></select></label>
+        <div class="scFields">
+          <label>Preparation<select id="scanPrep"><option value="film">Blood film</option><option value="tissue">Tissue section</option></select></label>
+          <label>Objective<select id="scanLens"><option value="unknown">Unknown</option><option value="4">4×</option><option value="10">10×</option><option value="20">20×</option><option value="40">40×</option><option value="60">60×</option><option value="100">100×</option></select></label>
+        </div>
+        <p id="modeHelp" class="small"></p>
+        <div class="scActions startRow"><button id="runScan" disabled class="primary">Start scan →</button><button id="stopScan" hidden>Cancel</button></div>
+        <p class="small" id="safetyLine">Use de-identified teaching images only. JPEG, PNG or WebP. Photos stay on this device.</p>
+      </section>
+      <section id="scReview" hidden aria-label="Review marks">
+        <div class="row"><h2>Review</h2><button class="ghost" id="changeField">New image</button></div>
+        <div id="scStats"></div><p class="small" id="autoSummary" hidden></p>
+        <div class="scActions queueNav">
+          <label><select id="filterQueue" aria-label="Filter marks"></select></label>
+          <button id="prevMark" aria-label="Previous mark">←</button><button id="nextMark" aria-label="Next mark">→</button>
+        </div>
+        <p id="scEmpty" class="small" hidden></p>
+        <div id="inspectMark">
+          <div class="row" id="markHead"><strong id="markName"></strong><span id="markIndex"></span></div>
+          <div class="cropLine">
+            <canvas id="detailCrop" width="420" height="420" role="img" aria-label="Magnified crop of the selected location"></canvas>
+            <div><span class="mini" id="cropTitle">Digital crop</span><p id="markCoords"></p><p id="markMeta"></p>
+              <label for="cropWidth">Crop width</label><input id="cropWidth" type="range" min="28" max="600" value="128" step="1">
+              <button id="cropReset" class="ghost">Reset crop</button>
+            </div>
+          </div>
+          <p class="small" id="reasonText"></p>
+          <div id="cellResult" role="status" hidden></div>
+          <div class="scActions" id="extraActions"><button id="tryCell">Compare WBC</button><button id="lookUp">Study guide</button><button id="pinHere">+ Pin centre</button></div>
+          <details id="closeup">
+            <summary>Link a closer photo</summary>
+            <p>Find this point on the microscope. Centre the same feature, refocus and choose the actual objective. You match the location manually.</p>
+            <div class="scActions"><select id="higherLens" aria-label="New objective"></select><label class="file">Take photo<input id="highCam" type="file" accept="image/png,image/jpeg,image/webp" capture="environment"></label><label class="file">Open<input id="highFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div>
+          </details>
+          <div id="linkedView" hidden><div class="row"><strong id="hiTitle"></strong><button class="ghost" id="unlink">Unlink</button></div>
+            <canvas id="highView" width="640" height="400" aria-label="Linked photo. Tap the same cell to centre it."></canvas>
+            <p id="hiQuality" class="small"></p>
+            <button id="swapCrop">Show original crop</button>
+          </div>
+          <label id="decisionLabel">Your observation<select id="decision"></select></label>
+          <div class="scActions saveLine"><button id="saveMark" class="primary">Save &amp; next</button><button id="rejectMark">Dismiss</button><button id="undoMark">Undo</button></div>
+          <p class="small" id="actionNotice" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="row scFoot">
+    <span class="small">Study only. Scan marks are suggestions. Reloading clears the session.</span>
+    <div class="scActions"><button id="scExport" disabled>Export JSON</button><button id="scClear" class="ghost">Clear scan</button></div>
+  </div>
+  <section class="practiceNet">
+    <div><span class="eyebrow">White cell practice</span><h2>Can you name the cell?</h2>
+      <p class="small">Choose a labelled example to compare the model’s answer with the reference.</p>
+    </div>
+    <div><div id="cellExamples"></div><p class="small" id="practiceAnswer" role="status"></p></div>
+  </section>
+  <details class="details" id="scanHelp">
+    <summary>How to read a scan</summary>
+    <p><b>Coverage.</b> The route visits every tile of one decoded image. Each tile also reads neighbouring pixels. The percentage counts each source pixel once. Stage grid tracks the views you supplied. The app cannot move the microscope, stitch fields, check the physical overlap or see material outside the photos.</p>
+    <p><b>First pass.</b> At 4× or 10×, use the map to choose places to revisit. Use the tile arrows to inspect unmarked areas too. Tap the map to go to a tile or ring. Choose + Pin to add a location. A digital crop enlarges existing pixels. A linked photo can show new optical detail.</p>
+    <p><b>Blood film.</b> Violet profiles can include stain, debris and platelets. The experimental network compares each prominent violet profile against five white-cell groups. Low power, poor detail, mismatched colours and uncertain results can suppress the suggestion. It learned from 28 × 28 BloodMNIST crops. It has no validation on your camera or on whole fields. Colour and framing can change the answer.</p>
+    <p><b>Model check.</b> Of 3,421 held-out, pre-centred BloodMNIST crops across eight classes, the guarded classifier suggested a white-cell type on 1,915. It got 1,868 right, made 47 errors and left 1,506 without a suggestion. The test supplied the crops. It does not measure how well this scanner finds cells in a larger image.</p>
+    <p><b>Shapes and tissue.</b> Outlines are geometric prompts. Touching red cells can look elongated. Large stained areas can be normal or artefactual. This tool cannot identify disease, exclude rare cells or recognise Reed–Sternberg cells. Ask an instructor to check uncertain morphology.</p>
+    <p><b>Data.</b> The scan works with individual photos up to 32 megapixels and 40 MB. It cannot open SVS or pyramidal TIFF. The export records coordinates, settings, checks and decisions without photos or filenames. Clear scan and Clear lab reset their own workspaces independently.</p>
+  </details>
+</section>
+<section id="slides" hidden aria-label="Microscopy cases">
  <div class="intro row"><div><h1>Read the field</h1><p>Start with the tissue pattern. Zoom in to check the cells.</p></div>
  <div id="progress" class="small" aria-live="polite"></div></div>
  <div class="workspace deck">
@@ -408,7 +524,7 @@ a {color:var(--teal);text-underline-offset:3px}
    </section>
    <div class="bookbar">
     <button id="record" class="primary">Log this field</button>
-    <button id="bookLink">Notebook (0)</button><button id="clear" class="ghost">Clear lab</button>
+    <button id="sendScan">Scan field →</button><button id="bookLink">Notebook (0)</button><button id="clear" class="ghost">Clear lab</button>
    </div>
    <p class="small">Records stay in memory until reload. Log and export work before leaving.</p>
   </div>
@@ -437,11 +553,12 @@ a {color:var(--teal);text-underline-offset:3px}
   <summary>Sources, image credits and scope</summary>
   <p>Student learning prototype. Each guide entry has chapter or slide references. The two pathology photographs show documented teaching examples. The photo lab estimates image features and supports manual review. No part of this app establishes a diagnosis. The guide has not undergone independent specialist validation.</p>
   <p>The photographs below are unchanged originals from Wikimedia Commons, each under its own terms. The MIT licence applies to the original code, study text and drawings. Follow the linked titles and licences for attribution details. External reading links require internet access.</p>
+  <p>The model and five example crops use <a href="https://doi.org/10.5281/zenodo.10519652" target="_blank" rel="noopener noreferrer">BloodMNIST</a> from MedMNIST v2, Yang et al. (2023), based on <a href="https://doi.org/10.1016/j.dib.2020.105474" target="_blank" rel="noopener noreferrer">Acevedo et al. (2020)</a>. The validation images are displayed enlarged, with their original RGB values, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Model parameters were learned from the training split.</p>
   <div id="credits"></div>
 </details>
   <noscript>Enable JavaScript in your browser to start the exercise.</noscript>
 </main>
-<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.3</span></footer>
+<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.4</span></footer>
 <script type="application/json" id="guideData">
 {
  "sources": {
@@ -2523,6 +2640,7 @@ function showTab(tab,scroll=true){
     pressed(b,active);
   }
   if(tab==='lab') setMode('own'); else photoLab.stopLive();
+  if(tab!=='scan')scanDesk.pause();
   if(scroll) $('tabs').scrollIntoView({block:'start'});
 }
 for(const b of $('tabs').children) b.onclick=()=>showTab(b.dataset.tab);
@@ -2614,6 +2732,7 @@ function reveal(s,pick){
     $('learn').append(action('Compare the two fields',()=>compare(s.topics[0],other.topics[0])));
   }
   $('learn').append(action('Read related entries',()=>openGuide(s.topics)));
+  $('learn').append(action('Scan this field',()=>scanDesk.sample(s.id)));
   $('learn').append(action('Inspect in photo lab',()=>{showTab('lab');photoLab.sample(s.id);}));
 }
 function openSlide(index){
@@ -2749,4 +2868,8 @@ $('a').value='duct';$('b').value='vessel';drawPair();
 </script>
 <script src="analysis.js"></script>
 <script src="lab.js"></script>
+<script src="scanCore.js"></script>
+<script src="weights.js"></script>
+<script src="network.js"></script>
+<script src="scanner.js"></script>
 </body></html>
