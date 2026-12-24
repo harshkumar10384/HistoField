@@ -449,3 +449,62 @@ test('published held-out browser counts reconcile with the raw network and class
   assert.equal(results.withoutCropCheck.correct,raw.test.correct_shown);
   assert.equal(results.withoutCropCheck.suggestions,raw.test.shown_wbc+raw.test.shown_other);
 });
+
+// 0.5. Independently track image processing, manual review and follow-up.
+test('a completed scan leaves every tile unchecked until reviewed by hand',()=>{
+  const tiles=scan.plan(768,768);
+  for(const t of tiles)t.done=true;
+  assert.equal(scan.coverage(tiles).percent,100);
+  assert.equal(scan.visual(tiles).remaining,4);
+  tiles[0].checked=tiles[2].checked=true;
+  assert.equal(scan.nextOpen(tiles,2),3);
+  assert.equal(scan.nextOpen(tiles,3),1);
+  tiles[1].checked=tiles[3].checked=true;
+  assert.equal(scan.nextOpen(tiles),-1);
+  tiles[0].checked=false;
+  assert.equal(scan.nextOpen(tiles),0);
+});
+test('revisits include quality checks, unresolved decisions and explicit flags only',()=>{
+  const examples=[{kind:'quality'},{kind:'quality',decision:'Checked area'},{kind:'red'},
+    {kind:'manual',decision:'Unresolved'},{kind:'centre',flagged:true},{kind:'violet',decision:'Dismissed'}];
+  assert.deepEqual(examples.map(scan.revisit),[true,false,false,true,true,false]);
+  assert.equal(scan.tally(examples).labelled,0);
+});
+test('prominent partial stain stays on the map for manual follow-up',()=>{
+  const z=survey(256,256,128,(x,y)=>Math.hypot(x-90,y-5)<32?violet:paper);
+  const p=z.items.find(p=>p.reason==='Violet profile');
+  assert.ok(p?.clipped);assert.equal(p.model,undefined);
+});
+test('small adjacent flecks stay available but outside the main violet queue',()=>{
+  const z=survey(256,256,128,(x,y)=>Math.hypot(x-72,y-112)<38||Math.hypot(x-156,y-112)<8?violet:paper);
+  assert.equal(z.items.filter(p=>p.reason==='Violet profile').length,1);
+  assert.equal(z.items.filter(p=>p.reason==='Small violet mark').length,1);
+});
+test('pale centres and touching discs produce separate locations across a four-way seam',()=>{
+  const cells=[[34,35],[96,35],[164,35],[222,36],[110,128],[146,128],[96,212],[185,201]];
+  const z=survey(256,256,128,(x,y)=>cells.some(([cx,cy])=>{
+    const d=Math.hypot(x-cx,y-cy);return d>6&&d<20;
+  })?rose:paper);
+  const red=z.items.filter(p=>['red','centre'].includes(p.kind));
+  assert.ok(z.diameter>36&&z.diameter<42);
+  assert.equal(red.length,cells.length);
+  for(const [x,y] of cells)assert.equal(red.filter(p=>Math.hypot(p.x-x,p.y-y)<4).length,1);
+  assert.equal(scan.tally(red).labelled,0);
+});
+test('a single round mask cannot establish a field-wide scale',()=>{
+  const z=survey(190,190,384,(x,y)=>Math.hypot(x-95,y-95)<18?rose:paper);
+  assert.equal(z.diameter,0);assert.ok(z.items.every(p=>p.kind!=='centre'));
+});
+test('field benchmark totals and one-to-one constraints reconcile',()=>{
+  const r=JSON.parse(readFileSync(new URL('field-results.json',import.meta.url)));
+  for(const key of ['WBC','RBC']){
+    assert.equal(r[key].baseline.reference,r[key].current.reference);
+    for(const a of Object.values(r[key])){
+      assert.equal(a.matched+a.missed,a.reference);
+      assert.equal(a.matched+a.extra,a.proposed);
+      assert.ok(a.duplicates<=a.extra);
+      if(key==='RBC')for(const n of ['matched','reference'])
+        assert.equal(Object.values(a.byType).reduce((total,b)=>total+b[n],0),a[n]);
+    }
+  }
+});

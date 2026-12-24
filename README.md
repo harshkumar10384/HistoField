@@ -4,9 +4,11 @@
 
 **[Try the app](#try-the-app)** · [109-entry guide](PATTERNS.md) · [Scan and model results](SCANNING.md) · [Previous lab audit](AUDIT.md) · [Methods](METHODS.md) · [Image credits](CREDITS.md)
 
-In **0.4**, follow a zigzag scan across one photo, or work through a grid of manually captured microscope fields. Revisit flagged locations, attach a higher-power view and count your own observations. The app can compare centred white cells with five groups. Its suggestions and shape prompts can be wrong. Use this for study only.
+In **0.5**, start a zigzag scan, then use **Next unchecked** to inspect every tile by eye. Pin a feature in the enlarged tile and choose **Flag for higher power**. **Next revisit** gathers flags, unresolved observations and pending focus checks across your scanned fields. Only observations you save enter the count.
 
-**[Scan walkthrough and measured limitations](SCANNING.md)** · [Test-set counts](browser-metrics.json)
+**[Full-field location tests](FIELD_TESTS.md)** · [Scan walkthrough](SCANNING.md) · [Single-cell model results](browser-metrics.json)
+
+On 72 test photographs, prominent violet marks matched 69 of 71 labelled white-cell locations, with 11 extra marks. The optional **RBC map** matched 3,824 of 4,049 labelled red cells in 114 other images and produced 5,618 unmatched locations. Many images have sparse labels. Check every suggestion. These tests measure location only. For study only.
 
 | Where are the nuclei? | Which outlines survive? |
 |:---:|:---:|
@@ -20,6 +22,8 @@ Different magnifications and preparations. [Kidney by Uwe Gille, CC BY-SA 3.0](h
 [Download the repository ZIP](https://github.com/harshkumar10384/HistoField/archive/refs/heads/main.zip) and extract it. Open **index.html** with the JavaScript, CSS and image files beside it. If the browser restricts access to local files, use the portable build described below or open an individual photograph through **Open photos**.
 
 Start with **Scan → Start scan**. The example blood film takes 28 tiles. Open **Violet** to review the main stained regions. The colours of this example are outside the network’s usual range, so use **Study guide** for comparison. Scroll to **White cell practice** to try five labelled BloodMNIST crops, including an incorrect prediction.
+
+**RBC map** shows possible red-cell centres. Select **RBC shapes** for unusually long or curved outlines. Use **Priority map** to return to the short list. **Visual check** starts at zero even when the scan reaches 100%. Inspect the enlarged tile before tapping **Check & next**. Export JSON before closing the app. It records reviews and coordinates without saving images or restoring the session.
 
 **Stage grid** tracks manually supplied photos. **Link a closer photo** attaches another image to the selected location. The coverage percentage describes one decoded photo. It cannot guarantee that every cell on a physical slide has been found.
 
@@ -57,14 +61,14 @@ The app makes no upload requests and writes no browser storage. Reload to clear 
 
 ## Build and test
 
-Run with a recent Node.js installation from the repository root. No package installation is required.
+The build and unit tests require only a recent Node.js installation. Run them from the repository root.
 
 ```sh
 node build.mjs --bundle
 node --test test.mjs
 ```
 
-The build regenerates the guide and photo credits, then produces **HistoField-0.4.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
+The build regenerates the guide and photo credits, then produces **HistoField-0.5.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
 
 - `index.html` contains the interface, study records, quiz, drawing exercise and original baseline.
 - `analysis.js` contains image measurements and comparison rules.

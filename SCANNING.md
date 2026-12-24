@@ -1,4 +1,4 @@
-# HistoField 0.4 · Scanning and cell comparison
+# HistoField 0.5 · Scanning and cell comparison
 
 HistoField is a microscopy study tool. Use permitted teaching images without identifiers. A full progress bar describes **the pixels that the software visited**. The app can miss a cell anywhere in the field. Its labels are student observations. Do not use it for diagnosis, patient care or a differential count for clinical reporting.
 
@@ -10,6 +10,14 @@ HistoField is a microscopy study tool. Use permitted teaching images without ide
 4. Use the tile arrows to inspect unmarked areas. Tap **+ Pin**, then tap a feature. Choose a label, save it and check the count. Correct a label by revisiting the mark or tapping **Undo**.
 5. Open **White cell practice** below the scan. The five cells come from the validation set. Example 2 is a neutrophil that this version calls a monocyte. Compare the nuclear contour and cytoplasm. The error is retained deliberately.
 6. Export JSON before closing the tab. The scan and the photo lab have separate exports. Only the current scanning workflow is exported.
+
+## Check the gaps by eye
+
+**Visual check** tracks your own review. Choose **Next unchecked**, inspect the enlarged square inside the gold border and use **Check & next**. A narrower crop disables the check until you reset the crop. **Skip tile** leaves a gap to review later. Reopen any checked tile using the tile selector. Tap inside the enlarged tile to pin a location, or use **Pin centre**.
+
+In blood film mode, **RBC map** shows possible centres as small dots. The larger rings include shape prompts. Compare the centre and rim against nearby cells, then save a label or dismiss the point. **Priority map** hides ordinary red-cell dots. The first pass can merge cells, split one profile into several marks, or find no consistent scale. A width in pixels is specific to that photo.
+
+Select **Flag for higher power** on a mark. **Next revisit** cycles through flagged locations, unresolved decisions and pending focus or lighting checks across scanned positions. The stage panel also has a **Revisit** button while a new position is empty. Saving a decision clears an explicit flag. Choosing **Unresolved** retains the location for another look. Linking a photo alone does not resolve it. JSON includes checked tiles, remaining revisit IDs, estimated width and the mark coordinates. It is a record of the session, with no photo import or resume function.
 
 ## Working at a microscope
 
@@ -28,6 +36,8 @@ The position count is independent of image coverage. A signature from an 18 × 1
 | Stain | Threshold colour channels, suppress isolated pixels, then group connected pixels with eight-neighbour connectivity. Rank violet regions in blood films and large stain areas in tissue. | A region can contain multiple cells, a fragment, a platelet, precipitate, normal tissue or an annotation. |
 | Outlines | Compute the principal axes of each red-region mask. Compare mean cross-axis displacement at the centre with that near each end of the long axis. Flag aspect ≥ 2.55, or aspect ≥ 1.95 with relative bend ≥ 0.09. Apply size and edge filters first. | These are geometric prompts for elongated and curved shapes. No pencil cell or sickle cell detector has been validated. |
 | Review | Suppress near-coincident centres within each region type. Separate candidate, quality and human counts. A review label replaces the previous label for that mark. | Overlapping objects may still split or merge. No model identifies Reed–Sternberg cells, lymphoma, anaemia or a disease. An RS-like label is a manual study observation only. |
+
+For films, the scanner estimates the background colour from bright pixels and uses the green channel to separate darker material. It fills small enclosed gaps, estimates a recurring width from approximately round regions and searches for wide interiors within merged patches with a two-pass distance transform. It suppresses nearby centre proposals at 0.66 times the estimated width. If no stable width is available, only outline prompts can appear in the red-cell list. Violet ranking considers this width and the relative area of the stained components. A prominent partial profile remains available for review, with the original crop barred from automatic classification.
 
 A **WBC suggestion** is one comparison for a centred crop. It never adds to your count. A new crop width or a linked photo can change the comparison. An unmarked region cannot be assumed to be normal. The guide and the previous lab remain available for manual study.
 
@@ -80,6 +90,6 @@ The browser test-set pass uses the JavaScript network in Node. The five included
 
 The scanner accepts JPEG, PNG or WebP files up to 40 MB, 32 megapixels and 16,000 pixels per dimension, with at least 128 pixels on each side. The existing photo lab can pass a reduced preview and identifies it as such. Linked photos use a preview up to 960 pixels on the long side, with a 32-view limit per workflow. A browser can run out of memory before these limits. The app cannot open native SVS or pyramidal TIFF slides. Work stays in memory. Downloads contain measurements, source coordinates and categorical observations. Retain the original photos separately.
 
-The next useful evaluation is a set of permitted, independently annotated full fields from different slides, microscopes and phones. Compare locations one-to-one against expert marks, measure misses, duplicates and false positives, and report performance by stain, focus and device. Keep all views from each slide or person together. An optical test on a Samsung S24 FE and testing on physical iOS devices are still outstanding. The automated route and shape checks use synthetic targets. They cannot establish sensitivity for rare biological cells.
+[Full-field tests](FIELD_TESTS.md) report cell-location matches, misses, unmatched proposals and duplicate matches on BCCD and Chula. A future evaluation needs complete annotations with all views from a given slide or person kept together. Optical tests on a Samsung S24 FE and physical iOS devices are still outstanding. The existing checks cannot establish sensitivity for rare biological cells.
 
 Further reading includes [peripheral blood film morphology and artefacts](https://pmc.ncbi.nlm.nih.gov/articles/PMC4415389/) and the [NCI overview of Hodgkin lymphoma diagnosis](https://www.cancer.gov/types/lymphoma/patient/adult-hodgkin-treatment-pdq).

@@ -119,7 +119,7 @@ const scanDesk=(()=>{
   function switchView(isGrid,index=slot){
     if(running||loading)return;
     cancel();resetView();stage=isGrid;slot=index;photo=null;
-    if(field())load(field().source,{restore:true});
+    if(field())return load(field().source,{restore:true});
     else sync();
   }
   function drawStage(){
@@ -144,6 +144,9 @@ const scanDesk=(()=>{
     const counts=Object.entries(stats.labels).map(([name,n])=>name+' '+n).join(' · ');
     msg('stageLabels',counts);$('stageLabels').hidden=!counts;
     msg('stageCounts',count+' of '+(cols*rows)+' positions scanned · '+stats.labelled+' labels across photos · '+(grid.length-count)+' gaps. Check for repeated cells in neighbouring photos.');
+    const back=all.filter(core.revisit).length;
+    $('stageBack').hidden=!back;$('stageBack').disabled=running||loading;
+    msg('stageBack','Revisit ('+back+')');
     $('nextSlot').disabled=count===grid.length||running||loading;
     $('makeGrid').disabled=running||loading;
   }
@@ -177,10 +180,11 @@ const scanDesk=(()=>{
     }
     const low=['4','10','20'].includes($('scanLens').value);
     msg('modeHelp',low?'Survey at low power. Link a closer photo to review details.':
-      $('scanPrep').value==='film'?'Look for violet profiles and unusually long or curved outlines. Compare one centred white cell at a time.':
+      $('scanPrep').value==='film'?'Review prominent violet profiles and red cell outlines. Open the RBC map to check individual centres.':
       'Look for large areas of stain and patches with poor detail. Inspect those areas at higher power.');
   }
   $('scanPrep').onchange=$('scanLens').onchange=updateSetup;
+  const tileName=(t,f)=>'Tile '+t.n+' / '+f.tiles.length+(t.checked?' ✓':'');
   function sync(){
     const f=field(),done=surveyed()&&!!photo&&!loading;
     drawStage();
@@ -201,15 +205,15 @@ const scanDesk=(()=>{
     $('mapEmpty').hidden=!!photo;
     $('scExport').disabled=!completed().length||busy;
     $('scClear').disabled=busy;
-    $('mapActions').hidden=!done;
+    $('mapActions').hidden=!done;$('sweep').hidden=!done;
     $('scanWork').classList.toggle('hasSource',!!photo);
     msg('sourceCredit','');
     if(f?.sampleId)credit($('sourceCredit'),slideFor(f.sampleId));
     if(f?.origin==='lab-preview')$('sourceCredit').append(' Scanning the lab preview. Open the original in Scan for full resolution.');
     if(done){
-      $('tilePick').replaceChildren(...f.tiles.map(t=>option(t.n-1,'Tile '+t.n+' / '+f.tiles.length)));
+      $('tilePick').replaceChildren(...f.tiles.map(t=>option(t.n-1,tileName(t,f))));
       if(!selected)selected=f.items.find(p=>!secondary(p)&&!p.decision)||f.items[0]||null;
-      if(selected&&secondary(selected))filter='small';
+      if(selected&&secondary(selected))filter=selected.kind==='centre'?'rbc':'small';
       if(!selected)tilePoint=tileCentre(f.tiles[tileIndex]);
       renderReview();
     }else{
@@ -279,7 +283,7 @@ const scanDesk=(()=>{
   $('stopScan').onclick=discardRun;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   // Keep a full-photo map on screen while the native tiles are inspected separately.
-  const tileCentre=t=>({x:Math.floor(t.x+t.w/2),y:Math.floor(t.y+t.h/2),tile:t.n,
+  const tileCentre=t=>({x:t.x+t.w/2,y:t.y+t.h/2,tile:t.n,whole:true,
     reason:'Tile '+t.n,kind:'area',span:Math.max(t.w,t.h)});
   function draw(){
     const f=field();
@@ -303,6 +307,10 @@ const scanDesk=(()=>{
       const x=t.x*zoom,y=t.y*zoom,tw=t.w*zoom,th=t.h*zoom;
       if(t.done&&!f.complete){c.fillStyle='rgba(0,115,83,.26)';c.fillRect(x,y,tw,th);}
       c.lineWidth=unit*.65;c.strokeStyle='rgba(8,44,39,.45)';c.strokeRect(x,y,tw,th);
+      if(t.checked){
+        c.fillStyle='#103e37';c.fillRect(x+3*unit,y+3*unit,9*unit,9*unit);
+        c.fillStyle='#96f0cb';c.fillRect(x+5*unit,y+5*unit,5*unit,5*unit);
+      }
       if(t.n-1===at){
         c.lineWidth=2*unit;c.strokeStyle='#ffe493';
         c.strokeRect(x+unit,y+unit,tw-2*unit,th-2*unit);
@@ -332,12 +340,17 @@ const scanDesk=(()=>{
       return;
     }
     for(const p of [...visibleItems(),...(current?[current]:[])]){
-      if(p.decision==='Dismissed'&&p!==current)continue;
+      if(p.decision==='Dismissed'&&!p.flagged&&p!==current)continue;
       const x=p.x*zoom,y=p.y*zoom,r=clamp((p.span||24)*zoom*.7,6*unit,20*unit);
       const chosen=p===current;
+      if(!chosen&&p.kind==='centre'&&!p.flagged){
+        c.beginPath();c.arc(x,y,clamp(p.span*zoom*.12,1.45*unit,3.2*unit),0,Math.PI*2);
+        c.fillStyle=p.decision?'#75ffd1':'#ffdc78';c.fill();
+        c.lineWidth=unit*.8;c.strokeStyle='#143931';c.stroke();continue;
+      }
       c.beginPath();c.arc(x,y,r,0,Math.PI*2);
       c.lineWidth=(chosen?4:2.6)*unit;c.strokeStyle='rgba(11,42,38,.95)';c.stroke();
-      c.lineWidth=(chosen?2.5:1.4)*unit;c.strokeStyle=chosen?'#fff':p.decision?'#6ef3bd':'#ffbd58';c.stroke();
+      c.lineWidth=(chosen?2.5:1.4)*unit;c.strokeStyle=chosen?'#fff':p.flagged?'#7deaff':p.decision?'#6ef3bd':'#ffbd58';c.stroke();
       if(chosen){
         c.fillStyle='#113b34';c.beginPath();c.arc(x,y-r,8*unit,0,Math.PI*2);c.fill();
         c.fillStyle='white';c.font='bold '+(10*unit)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
@@ -355,7 +368,7 @@ const scanDesk=(()=>{
     const f=field(),tile=f.tiles.find(t=>core.owns(t,x,y));
     if(!tile)return;
     const same=f.items.find(p=>p.kind!=='quality'&&Math.hypot(p.x-x,p.y-y)<4);
-    if(same){filter='all';choose(same);msg('actionNotice','Opened the existing mark at this point.');return;}
+    if(same){filter=same.kind==='centre'?'rbc':'all';choose(same);msg('actionNotice','Opened the existing mark at this point.');return;}
     const p={id:f.items.length+1,x,y,tile:tile.n,span:Math.max(20,Math.min(100,Math.round(Math.min(f.width,f.height)/20))),
       kind:'manual',reason:'Manual pin'};
     f.items.push(p);filter='manual';choose(p);
@@ -373,7 +386,7 @@ const scanDesk=(()=>{
     if(best)choose(best);
     else{
       const tile=f.tiles.find(t=>core.owns(t,x,y));
-      if(tile)choose(null,{...tileCentre(tile),x,y});
+      if(tile)choose(null,{...tileCentre(tile),whole:false,x,y});
     }
   };
   $('scOverlay').onclick=()=>{overlay=!overlay;draw();};
@@ -384,17 +397,104 @@ const scanDesk=(()=>{
   }
   $('pinMode').onclick=()=>setPin(!pinning);
   $('pinHere').onclick=()=>{if(tilePoint)userPin(tilePoint.x,tilePoint.y);};
-  function goTile(i){const t=field().tiles[i];if(t)choose(null,tileCentre(t));}
+  function goTile(i){
+    const t=field().tiles[i];if(!t)return;
+    choose(null,tileCentre(t));
+    if(innerWidth<=850)$('inspectMark').scrollIntoView({block:'start'});
+  }
   $('prevTile').onclick=()=>goTile(tileIndex-1);
   $('nextTile').onclick=()=>goTile(tileIndex+1);
   $('tilePick').onchange=()=>goTile(+$('tilePick').value);
 
-  const secondary=p=>p.reason==='Small violet mark';
+  // Only an explicit check in a full tile view advances the student's sweep.
+  function drawSweep(){
+    const f=field(),s=core.visual(f.tiles),t=f.tiles[tileIndex];
+    const full=!!tilePoint?.whole;
+    $('sweep').hidden=false;
+    msg('sweepCount',s.checked+' / '+s.total+' checked by you');
+    $('sweepTrack').hidden=s.total>200;
+    if(s.total<=200)$('sweepTrack').replaceChildren(...f.tiles.map((item,i)=>{
+      const bar=el('span');
+      bar.classList.toggle('visited',!!item.checked);bar.classList.toggle('active',full&&tileIndex===i);
+      return bar;
+    }));
+    $('resumeSweep').disabled=!s.remaining;
+    msg('resumeSweep',s.remaining?'Next unchecked':'All tiles checked');
+    $('tileReview').hidden=!full;
+    $('sweepSkip').disabled=s.remaining<=Number(!t.checked);
+    if(full)msg('markIndex',s.checked+' / '+s.total+' checked');
+    $('sweepToggle').disabled=!full||(!t.checked&&+$('cropWidth').value<t.w)||(!t.checked&&+$('cropWidth').value<t.h);
+    msg('sweepToggle',t.checked?'Reopen tile':'Check & next');
+    msg('checkNote',!t.checked&&$('sweepToggle').disabled?'Reset crop to check the whole tile.':
+      !s.remaining?'All tiles checked. You can reopen this tile.':t.checked?'Already checked. Reopen to review it again.':
+      'Inspect the whole tile. Tap a feature to pin it.');
+    msg('sweepHelp',full?('Tile '+t.n+' · '+($('sweepToggle').disabled?'Reset crop to see the whole tile.':
+      'Inspect the crop below. Tap a feature in the crop to pin it.')):
+      'Check each tile yourself, including areas without rings.');
+  }
+  $('resumeSweep').onclick=()=>{
+    const i=core.nextOpen(field().tiles,tilePoint?.whole?tileIndex:-1);
+    if(i>=0)goTile(i);
+  };
+  $('sweepSkip').onclick=()=>$('resumeSweep').click();
+  $('sweepToggle').onclick=()=>{
+    const f=field(),t=f.tiles[tileIndex];
+    if(!tilePoint?.whole||$('sweepToggle').disabled)return;
+    t.checked=!t.checked;
+    $('tilePick').options[tileIndex].textContent=tileName(t,f);
+    const next=core.nextOpen(f.tiles,tileIndex);
+    if(t.checked&&next>=0)goTile(next);else renderReview();
+  };
+  crop.onclick=e=>{
+    if(!tilePoint?.whole)return;
+    const f=field(),t=f.tiles[tileIndex],width=+$('cropWidth').value;
+    const pos=pointer(e,crop,width,width);
+    if(!pos)return;
+    const x=Math.round(tilePoint.x-width/2)+pos.x,y=Math.round(tilePoint.y-width/2)+pos.y;
+    if(core.owns(t,x,y))userPin(x,y);
+    else msg('actionNotice','Choose a point inside the tile boundary.');
+  };
+  function returns(){
+    const route=stage?grid:[{field:single}];
+    const queue=[];
+    for(const [index,g] of route.entries()){
+      if(!g.field?.complete)continue;
+      for(const p of g.field.items)if(core.revisit(p))queue.push({index,p});
+    }
+    return queue;
+  }
+  $('flagReturn').onclick=()=>{
+    if(!selected)return;
+    const p=selected;
+    p.flagged=!p.flagged;
+    if(filter==='revisit'&&!core.revisit(p))filter='all';
+    renderReview();
+    msg('actionNotice',p.flagged?'Flagged for a closer look.':core.revisit(p)?
+      'Flag removed. This check is still unresolved.':'Flag removed.');
+  };
+  $('stageBack').onclick=$('returnNext').onclick=async()=>{
+    const queue=returns();
+    if(!queue.length||running||loading)return;
+    const {index,p}=queue[(queue.findIndex(a=>a.p===selected)+1)%queue.length];
+    if(stage&&slot!==index)await switchView(true,index);
+    if(!photo||!field()?.complete||!field().items.includes(p))return;
+    filter='revisit';choose(p);
+    if(innerWidth<=850)$('inspectMark').scrollIntoView({block:'start'});
+    msg('actionNotice',(stage?'Field '+(slot+1)+' · ':'')+'Tile '+p.tile+' · '+(p.flagged?'Flagged for higher power':p.decision||'Check image quality'));
+  };
+  $('redView').onclick=()=>{
+    filter=filter==='rbc'?'main':'rbc';
+    choose(visibleItems()[0]||null);
+  };
+
+  const small=p=>p.reason==='Small violet mark';
+  const redCell=p=>p.kind==='centre'||p.kind==='red';
+  const secondary=p=>small(p)||p.kind==='centre';
   const filters=[
     ['main','Priority',p=>!secondary(p)],['model','WBC suggestions',p=>!!p.model?.label||!!p.link?.model?.label],['open','Pending',p=>!p.decision],
-    ['wbc','Violet',p=>p.kind==='violet'&&!secondary(p)],['shape','RBC shapes',p=>p.kind==='red'],
+    ['wbc','Violet',p=>p.kind==='violet'&&!secondary(p)],['shape','RBC shapes',p=>p.kind==='red'],['rbc','RBC map',redCell],
     ['tissue','Tissue',p=>p.kind==='tissue'],['soft','Focus & light',p=>p.kind==='quality'],
-    ['small','Small marks',secondary],['manual','My pins',p=>p.kind==='manual'],
+    ['small','Small marks',small],['revisit','Revisit',core.revisit],['manual','My pins',p=>p.kind==='manual'],
     ['saved','Reviewed',p=>!!p.decision],['all','All marks',()=>true]
   ];
   const visibleItems=()=>field().items.filter(filters.find(f=>f[0]===filter)[2]);
@@ -422,6 +522,14 @@ const scanDesk=(()=>{
     $('autoSummary').hidden=!eligible.length;
     const group=names.map(k=>[k,suggested.filter(p=>p.model.label===k).length]).filter(([,n])=>n).map(([k,n])=>k+' '+n);
     msg('autoSummary',eligible.length+' prominent violet profiles · '+suggested.length+' WBC suggestions. '+(group.length?group.join(' · '):'Small marks have a separate filter.'));
+    const nr=f.items.filter(redCell).length,back=returns();
+    $('redSummary').hidden=f.mode!=='film';
+    $('redView').disabled=!nr;pressed($('redView'),filter==='rbc');
+    msg('redView',filter==='rbc'?'Priority map':'RBC map');
+    msg('redNote',f.diameter?nr+' possible centres · typical width '+Math.round(f.diameter)+' px. Verify before counting.':
+      'No consistent cell width. '+(nr?'Only shape prompts are shown.':'Check tiles manually.'));
+    $('returnLine').hidden=!back.length;
+    msg('returnCount',back.length+' to revisit'+(stage?' across fields':''));
     $('fieldTotals').hidden=!s.labelled;
     $('labelTotals').replaceChildren(...Object.entries(s.labels).map(([k,v])=>metric(k,v)));
     const options=[];
@@ -436,6 +544,7 @@ const scanDesk=(()=>{
   const hintFor=p=>({
     quality:'Refocus or check illumination here. A low-detail area may also be clear glass.',
     violet:'Check the nucleus and granules. Platelets, overlapping cells and stain can produce rings.',
+    centre:p.peak?'Possible centre in a continuous patch. Check for overlap or a partial cell.':'Check the rim, pallor and size against nearby cells. Use a closer photo if needed.',
     red:'Check both ends and the full contour. Touching cells and partial rims can imitate unusual shapes.',
     tissue:'Compare with neighbouring nuclei. An area of stain can include several cells or an artefact.',
     area:'Review the full tile, including unmarked areas. Use the map to centre another feature.',
@@ -451,18 +560,25 @@ const scanDesk=(()=>{
     $('scEmpty').hidden=!!p;
     msg('scEmpty',f.items.length?'No marks in this filter. Use the map to review any tile.':'No automatic marks. Check the field manually.');
     $('inspectMark').hidden=!p;draw();
+    crop.classList.toggle('pinTile',!!tilePoint?.whole);
+    crop.parentElement.classList.toggle('fullTile',!!tilePoint?.whole);
+    if(!p)drawSweep();
     if(!p)return;
     const t=f.tiles[tileIndex];
     msg('markName',p.reason+(p.decision?' · '+p.decision:''));
     msg('markIndex',selected?(shown.indexOf(selected)+1)+' / '+shown.length:'Unmarked view');
-    msg('reasonText',hintFor(p)+(t.q.issue&&p.kind!=='quality'?' Tile check: '+t.q.issue.toLowerCase()+'.':''));
+    msg('reasonText',(p.clipped?'Partial or merged stain. ':'')+hintFor(p)+(t.q.issue&&p.kind!=='quality'?' Tile check: '+t.q.issue.toLowerCase()+'.':''));
     const manualArea=p.kind==='area',quality=p.kind==='quality',film=f.mode==='film';
+    $('flagReturn').hidden=manualArea;
+    pressed($('flagReturn'),!!p.flagged);
+    msg('flagReturn',p.flagged?'Remove higher-power flag':'Flag for higher power');
+    $('reasonText').hidden=!!p.whole;
     $('pinHere').hidden=!manualArea;
     $('decisionLabel').hidden=$('saveMark').parentElement.hidden=manualArea;
     $('closeup').hidden=manualArea;
     $('lookUp').hidden=!film||quality||manualArea;
     $('tryCell').hidden=!film||!['manual','violet'].includes(p.kind);
-    const choices=quality?['Checked area','Unresolved']:film?[...names,'Pencil-like RBC','Crescent-like RBC','Other RBC','Other feature','Unresolved']:
+    const choices=quality?['Checked area','Unresolved']:film?[...names,'Round RBC','Oval RBC','Pencil-like RBC','Crescent-like RBC','Other RBC','Other feature','Unresolved']:
       ['Large profile','Paired nuclei','RS-like (manual only)','Other feature','Unresolved'];
     $('decision').replaceChildren(option('','Choose a label'),...choices.map(k=>option(k,k)));
     $('decision').value=choices.includes(p.decision)?p.decision:'';
@@ -482,7 +598,7 @@ const scanDesk=(()=>{
     const src=sourceFor(p),range=$('cropWidth'),max=Math.min(1600,Math.max(src.im.width,src.im.height));
     range.max=max;
     const initial=onHigher?Math.round(Math.min(src.im.width,src.im.height)*.38):
-      p.kind==='quality'||p.kind==='area'?p.span:Math.round(p.span*(p.kind==='red'?1.85:2.45));
+      p.kind==='quality'||p.kind==='area'?p.span:Math.round(p.span*(redCell(p)?1.85:2.45));
     range.value=clamp((!reset&&(onHigher?p.link?.crop:p.crop))||initial,28,max);
     renderCrop();
   }
@@ -492,6 +608,12 @@ const scanDesk=(()=>{
     const edge=x<0||y<0||x+width>src.im.width||y+width>src.im.height;
     ctxCrop.fillStyle='#14302a';ctxCrop.fillRect(0,0,420,420);
     ctxCrop.drawImage(src.im,x,y,width,width,0,0,420,420);
+    if(p.whole){
+      const t=f.tiles[tileIndex],scale=420/width;
+      ctxCrop.lineWidth=2;ctxCrop.strokeStyle='#ffda76';
+      ctxCrop.strokeRect((t.x-x)*scale+1,(t.y-y)*scale+1,t.w*scale-2,t.h*scale-2);
+    }
+    drawSweep();
     const info=onHigher?p.link:p;info.crop=width;
     msg('cropTitle',(onHigher?'Linked':'Original')+' · '+units(src.objective));
     const fx=src.width/src.im.width,fy=src.height/src.im.height;
@@ -533,7 +655,7 @@ const scanDesk=(()=>{
     const rgba=chipCtx.getImageData(0,0,28,28).data;
     const rgb=new Uint8Array(2352);
     for(let i=0;i<784;i++)for(let c=0;c<3;c++)rgb[3*i+c]=rgba[4*i+c];
-    const fail=CellNet.gate(rgb,cropSrc.objective,side,edge)||
+    const fail=(!linked&&p.clipped?'Partial stain. Link a closer photo to check the full cell.':'')||CellNet.gate(rgb,cropSrc.objective,side,edge)||
       (linked?cropSrc.issue:f.tiles[p.tile-1].q.issue?'Check tile focus and exposure first.':'');
     return fail?{label:null,reason:fail}:CellNet.classify(rgb);
   }
@@ -562,7 +684,7 @@ const scanDesk=(()=>{
   $('lookUp').onclick=()=>{
     const p=selected;if(!p)return;
     const key=byName[(onHigher?p.link:p).model?.label];
-    openGuide(p.kind==='red'?['rbc','pencil','sickle']:[...new Set([key,'neut','lym','mono','eos','baso'].filter(Boolean))]);
+    openGuide(redCell(p)?['rbc','pencil','sickle']:[...new Set([key,'neut','lym','mono','eos','baso'].filter(Boolean))]);
   };
 
   function drawHigher(){
@@ -618,7 +740,8 @@ const scanDesk=(()=>{
     const p=selected,f=field();if(!p)return;
     if(!value){msg('actionNotice','Choose an observation, or leave this mark for later.');return;}
     const old=visibleItems(),at=old.indexOf(p);
-    f.history.push({p,previous:p.decision});
+    f.history.push({p,previous:p.decision,flagged:p.flagged});
+    p.flagged=false;
     p.decision=value;
     const order=old.slice(at+1).concat(old.slice(0,at));
     const next=order.find(m=>!m.decision);
@@ -630,7 +753,7 @@ const scanDesk=(()=>{
   $('rejectMark').onclick=()=>decide('Dismissed');
   $('undoMark').onclick=()=>{
     const rec=field().history.pop();if(!rec)return;
-    rec.p.decision=rec.previous;choose(rec.p);msg('actionNotice','Reverted mark '+rec.p.id+'.');
+    rec.p.decision=rec.previous;rec.p.flagged=rec.flagged;choose(rec.p);msg('actionNotice','Reverted mark '+rec.p.id+'.');
   };
   function record(f){
     const marks=f.items.map(p=>{
@@ -641,15 +764,17 @@ const scanDesk=(()=>{
       return basic;
     });
     return {source:f.origin,sample:f.sampleId,width:f.width,height:f.height,mode:f.mode,objective:f.obj,
-      coverage:core.coverage(f.tiles),tiles:f.tiles,marks,tally:core.tally(f.items),
+      coverage:core.coverage(f.tiles),visualCheck:core.visual(f.tiles),tiles:f.tiles,marks,tally:core.tally(f.items),
+      revisitMarkIds:f.items.filter(core.revisit).map(p=>p.id),
+      redMap:f.mode==='film'?{estimatedWidthPx:f.diameter||null,candidates:f.items.filter(redCell).length}:null,
       segmentedRegions:{red:f.redProfiles,violet:f.violetProfiles}};
   }
   function exportReport(){
     const fields=completed(),schedule=stage?grid:[{n:1,row:0,col:0,field:single}];
-    return {version:'0.4',purpose:'Teaching only. Marks and labels are unverified. Adjacent fields can overlap.',
+    return {version:'0.5',purpose:'Teaching only. Marks and labels are unverified. Adjacent fields can overlap.',
       units:'x,y from top left in image pixels. Objective is user-entered. Crop is width in pixels.',
       workflow:stage?'manual stage':'image',positions:schedule.length,positionsScanned:fields.length,
-      aggregate:core.tally(fields.flatMap(f=>f.items)),
+      aggregate:core.tally(fields.flatMap(f=>f.items)),remainingRevisits:returns().length,
       route:schedule.map(g=>({position:g.n,row:g.row+1,column:g.col+1,status:g.field?.complete?'scanned':g.field?'loaded':'missing',
         field:g.field?.complete?record(g.field):null}))};
   }

@@ -1,0 +1,174 @@
+{
+  "split": "test",
+  "WBC": {
+    "current": {
+      "fields": 72,
+      "reference": 71,
+      "proposed": 80,
+      "matched": 69,
+      "missed": 2,
+      "extra": 11,
+      "duplicates": 0,
+      "fieldsWithMiss": 2,
+      "byType": {}
+    },
+    "baseline": {
+      "fields": 72,
+      "reference": 71,
+      "proposed": 174,
+      "matched": 54,
+      "missed": 17,
+      "extra": 120,
+      "duplicates": 2,
+      "fieldsWithMiss": 17,
+      "byType": {}
+    }
+  },
+  "RBC": {
+    "current": {
+      "fields": 114,
+      "reference": 4049,
+      "proposed": 9442,
+      "matched": 3824,
+      "missed": 225,
+      "extra": 5618,
+      "duplicates": 0,
+      "fieldsWithMiss": 55,
+      "byType": {
+        "0": {
+          "reference": 1141,
+          "matched": 1088
+        },
+        "1": {
+          "reference": 98,
+          "matched": 97
+        },
+        "2": {
+          "reference": 91,
+          "matched": 84
+        },
+        "3": {
+          "reference": 725,
+          "matched": 696
+        },
+        "4": {
+          "reference": 434,
+          "matched": 394
+        },
+        "5": {
+          "reference": 390,
+          "matched": 388
+        },
+        "6": {
+          "reference": 406,
+          "matched": 396
+        },
+        "7": {
+          "reference": 55,
+          "matched": 51
+        },
+        "8": {
+          "reference": 102,
+          "matched": 89
+        },
+        "9": {
+          "reference": 145,
+          "matched": 109
+        },
+        "10": {
+          "reference": 31,
+          "matched": 17
+        },
+        "11": {
+          "reference": 236,
+          "matched": 228
+        },
+        "12": {
+          "reference": 195,
+          "matched": 187
+        }
+      },
+      "dense": {
+        "fields": 22,
+        "reference": 2130,
+        "proposed": 2207,
+        "matched": 1999
+      },
+      "geometry": {
+        "proposed": 69,
+        "matched": 38,
+        "elliptocyteMatches": 25
+      }
+    },
+    "baseline": {
+      "fields": 114,
+      "reference": 4049,
+      "proposed": 6581,
+      "matched": 2310,
+      "missed": 1739,
+      "extra": 4271,
+      "duplicates": 62,
+      "fieldsWithMiss": 88,
+      "byType": {
+        "0": {
+          "reference": 1141,
+          "matched": 597
+        },
+        "1": {
+          "reference": 98,
+          "matched": 85
+        },
+        "2": {
+          "reference": 91,
+          "matched": 61
+        },
+        "3": {
+          "reference": 725,
+          "matched": 540
+        },
+        "4": {
+          "reference": 434,
+          "matched": 208
+        },
+        "5": {
+          "reference": 390,
+          "matched": 339
+        },
+        "6": {
+          "reference": 406,
+          "matched": 190
+        },
+        "7": {
+          "reference": 55,
+          "matched": 26
+        },
+        "8": {
+          "reference": 102,
+          "matched": 30
+        },
+        "9": {
+          "reference": 145,
+          "matched": 74
+        },
+        "10": {
+          "reference": 31,
+          "matched": 12
+        },
+        "11": {
+          "reference": 236,
+          "matched": 148
+        },
+        "12": {
+          "reference": 195,
+          "matched": 0
+        }
+      },
+      "dense": {
+        "fields": 22,
+        "reference": 2130,
+        "proposed": 1370,
+        "matched": 1063
+      }
+    }
+  }
+}

@@ -202,7 +202,7 @@ a {color:var(--teal);text-underline-offset:3px}
 </nav>
 <section id="scan" aria-label="Scan and review">
   <div class="intro row">
-    <div><h1>Scan the field</h1><p>Scan in rows, then review the marked areas.</p></div>
+    <div><h1>Scan the field</h1><p>Scan in rows. Check each tile and flag areas to revisit.</p></div>
     <div class="mode" role="group" aria-label="Scan workflow">
       <button id="oneMode" aria-pressed="true">One image</button><button id="stageMode" aria-pressed="false">Stage grid</button>
     </div>
@@ -213,7 +213,7 @@ a {color:var(--teal);text-underline-offset:3px}
       <div class="scActions"><label>Rows<select id="rowCount"></select></label><label>Columns<select id="colCount"></select></label><button id="makeGrid">Set grid</button></div>
     </div>
     <div id="gridSlots" role="group" aria-label="Stage positions"></div>
-    <div class="row"><p id="gridMessage" role="status"></p><button id="nextSlot">Next gap →</button></div>
+    <div class="row"><p id="gridMessage" role="status"></p><button id="stageBack" hidden>Revisit</button><button id="nextSlot">Next gap →</button></div>
     <p class="small" id="stageCounts"></p><p id="stageLabels" hidden></p>
   </section>
   <div id="scanAlert" role="alert" class="warn" hidden></div>
@@ -234,6 +234,12 @@ a {color:var(--teal);text-underline-offset:3px}
         <button id="nextTile" aria-label="Next tile">→</button>
         <button id="pinMode" aria-pressed="false">+ Pin</button>
       </div>
+      <section id="sweep" hidden aria-label="Manual tile review">
+        <div class="row"><strong>Visual check</strong><span id="sweepCount" role="status"></span></div>
+        <div id="sweepTrack" aria-hidden="true"></div>
+        <div class="scActions"><button id="resumeSweep">Next unchecked</button></div>
+        <p class="small" id="sweepHelp"></p>
+      </section>
       <p class="small" id="tapHint">Coverage measures the pixels processed in this image. A scan can miss cells.</p>
       <p id="sourceCredit"></p>
       <div id="fieldTotals" hidden>
@@ -260,10 +266,12 @@ a {color:var(--teal);text-underline-offset:3px}
       <section id="scReview" hidden aria-label="Review marks">
         <div class="row"><h2>Review</h2><button class="ghost" id="changeField">New image</button></div>
         <div id="scStats"></div><p class="small" id="autoSummary" hidden></p>
+        <div id="redSummary" hidden><button id="redView" aria-pressed="false">RBC map</button><span id="redNote"></span></div>
         <div class="scActions queueNav">
           <label><select id="filterQueue" aria-label="Filter marks"></select></label>
           <button id="prevMark" aria-label="Previous mark">←</button><button id="nextMark" aria-label="Next mark">→</button>
         </div>
+        <div class="row" id="returnLine"><span id="returnCount" role="status"></span><button id="returnNext" class="ghost">Next revisit →</button></div>
         <p id="scEmpty" class="small" hidden></p>
         <div id="inspectMark">
           <div class="row" id="markHead"><strong id="markName"></strong><span id="markIndex"></span></div>
@@ -274,9 +282,14 @@ a {color:var(--teal);text-underline-offset:3px}
               <button id="cropReset" class="ghost">Reset crop</button>
             </div>
           </div>
+          <div id="tileReview" hidden>
+            <div class="scActions"><button id="sweepSkip">Skip tile</button><button id="sweepToggle">Check &amp; next</button></div>
+            <p id="checkNote" class="small" role="status"></p>
+          </div>
           <p class="small" id="reasonText"></p>
           <div id="cellResult" role="status" hidden></div>
           <div class="scActions" id="extraActions"><button id="tryCell">Compare WBC</button><button id="lookUp">Study guide</button><button id="pinHere">+ Pin centre</button></div>
+          <button id="flagReturn" aria-pressed="false">Flag for higher power</button>
           <details id="closeup">
             <summary>Link a closer photo</summary>
             <p>Find this point on the microscope. Centre the same feature, refocus and choose the actual objective. You match the location manually.</p>
@@ -308,8 +321,12 @@ a {color:var(--teal);text-underline-offset:3px}
     <summary>How to read a scan</summary>
     <p><b>Coverage.</b> The route visits every tile of one decoded image. Each tile also reads neighbouring pixels. The percentage counts each source pixel once. Stage grid tracks the views you supplied. The app cannot move the microscope, stitch fields, check the physical overlap or see material outside the photos.</p>
     <p><b>First pass.</b> At 4× or 10×, use the map to choose places to revisit. Use the tile arrows to inspect unmarked areas too. Tap the map to go to a tile or ring. Choose + Pin to add a location. A digital crop enlarges existing pixels. A linked photo can show new optical detail.</p>
-    <p><b>Blood film.</b> Violet profiles can include stain, debris and platelets. The experimental network compares each prominent violet profile against five white-cell groups. Low power, poor detail, mismatched colours and uncertain results can suppress the suggestion. It learned from 28 × 28 BloodMNIST crops. It has no validation on your camera or on whole fields. Colour and framing can change the answer.</p>
+    <p><b>Visual check.</b> Use Next unchecked to inspect every tile in order, including empty ones. Tap inside a full tile to pin a location. Only Check &amp; next records your review. Green segments mark the tiles you checked. You can reopen a checked tile with the tile selector.</p>
+    <p><b>Revisits.</b> Flag any mark for higher power. Next revisit cycles through flags, unresolved observations and pending focus or lighting checks across scanned positions. A saved decision clears an explicit flag. Choosing Unresolved keeps the location on the list.</p>
+    <p><b>RBC map.</b> The scanner estimates a typical width from repeated outlines, then proposes centres from isolated regions and wide parts of clusters. A small dot can be a fragment, debris or part of another cell. Use RBC shapes for outline prompts. Only labels you save enter your count.</p>
+    <p><b>Blood film.</b> Violet profiles can include stain, debris and platelets. The experimental network compares each prominent violet profile against five white-cell groups. Low power, poor detail, mismatched colours and uncertain results can suppress the suggestion. It learned from 28 × 28 BloodMNIST crops. The network has only been tested on pre-centred examples. Its accuracy on your camera is unknown. Colour and framing can change the answer.</p>
     <p><b>Model check.</b> Of 3,421 held-out, pre-centred BloodMNIST crops across eight classes, the guarded classifier suggested a white-cell type on 1,915. It got 1,868 right, made 47 errors and left 1,506 without a suggestion. The test supplied the crops. It does not measure how well this scanner finds cells in a larger image.</p>
+    <p><b>Location check.</b> On 72 BCCD test fields, 69 of 71 marked white cells matched a prominent violet location. There were 11 extra locations. In 114 Chula test fields, 3,824 of 4,049 labelled red cells matched a proposed centre, with 5,618 unmatched suggestions. Some fields have sparse labels. These figures measure positions only. The scanner can miss unusual cells even if all tiles are covered.</p>
     <p><b>Shapes and tissue.</b> Outlines are geometric prompts. Touching red cells can look elongated. Large stained areas can be normal or artefactual. This tool cannot identify disease, exclude rare cells or recognise Reed–Sternberg cells. Ask an instructor to check uncertain morphology.</p>
     <p><b>Data.</b> The scan works with individual photos up to 32 megapixels and 40 MB. It cannot open SVS or pyramidal TIFF. The export records coordinates, settings, checks and decisions without photos or filenames. Clear scan and Clear lab reset their own workspaces independently.</p>
   </details>
@@ -558,7 +575,7 @@ a {color:var(--teal);text-underline-offset:3px}
 </details>
   <noscript>Enable JavaScript in your browser to start the exercise.</noscript>
 </main>
-<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.4</span></footer>
+<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.5</span></footer>
 <script type="application/json" id="guideData">
 {
  "sources": {

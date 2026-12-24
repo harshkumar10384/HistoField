@@ -65,5 +65,5 @@ export function bundle(){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   writeFileSync(local('PATTERNS.md'),manual());
   writeFileSync(local('CREDITS.md'),credits());
-  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.4.html'),bundle());
+  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.5.html'),bundle());
 }

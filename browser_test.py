@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     page.on('dialog', lambda dialog: dialog.accept())
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.on('request', lambda req: requests.append(req.url) if req.url.startswith('http') else None)
-    page.goto((root / 'HistoField-0.4.html').as_uri())
+    page.goto((root / 'HistoField-0.5.html').as_uri())
     wait = page.wait_for_selector
     click = page.click
     get = page.locator
@@ -66,6 +66,46 @@ with sync_playwright() as pw:
     fits()
     assert '4 prominent violet profiles' in get('#autoSummary').inner_text()
     assert 'No suggestion' in get('#cellResult').inner_text()
+    assert '0 / 28' in get('#sweepCount').inner_text()
+    click('#redView')
+    assert get('#filterQueue').input_value()=='rbc'
+    assert 'possible centres' in get('#redNote').inner_text()
+    click('#nextMark')
+    assert 'RBC candidate' in get('#markName').inner_text()
+    assert not get('#tryCell').is_visible()
+    page.select_option('#decision','Round RBC')
+    click('#saveMark')
+    assert 'Round RBC' in get('#labelTotals').inner_text()
+    click('#undoMark')
+    assert not get('#fieldTotals').is_visible()
+    click('#resumeSweep')
+    assert get('#tilePick').input_value()=='0'
+    fits()
+    get('#cropWidth').press('Home')
+    assert get('#sweepToggle').is_disabled()
+    click('#cropReset')
+    click('#sweepToggle')
+    assert get('#tilePick').input_value()=='1'
+    click('#sweepSkip')
+    assert get('#tilePick').input_value()=='2'
+    assert '1 / 28' in get('#sweepCount').inner_text()
+    page.select_option('#tilePick','0')
+    assert get('#sweepToggle').inner_text()=='Reopen tile'
+    click('#sweepToggle')
+    click('#sweepToggle')
+    click('#detailCrop',position={'x':55,'y':60})
+    click('#flagReturn')
+    assert '1 to revisit' in get('#returnCount').inner_text()
+    click('#returnNext')
+    r=report()
+    d=r['route'][0]['field']
+    assert r['version']=='0.5' and r['remainingRevisits']==1
+    assert d['visualCheck']=={'checked':1,'total':28,'remaining':27}
+    assert d['redMap']['candidates']>100 and r['aggregate']['labelled']==0
+    assert len(d['revisitMarkIds'])==1
+    click('#flagReturn')
+    assert not get('#returnLine').is_visible()
+    print('RBC review, tile sweep, pinning, reopening, zoom guard and flags passed.')
     page.select_option('#filterQueue', 'shape')
     assert 'outline' in get('#markName').inner_text()
     click('#lookUp')
@@ -108,8 +148,20 @@ with sync_playwright() as pw:
     start()
     fits()
     assert not get('#tryCell').is_visible()
+    click('#resumeSweep')
+    click('#sweepToggle')
+    click('#pinHere')
     page.select_option('#decision', 'Large profile')
     click('#saveMark')
+    page.select_option('#filterQueue','manual')
+    click('#flagReturn')
+    click('#nextSlot')
+    click('#stageBack')
+    wait('#scReview:visible')
+    assert get('#flagReturn').get_attribute('aria-pressed')=='true'
+    assert '1 / ' in get('#sweepCount').inner_text()
+    assert 'Large profile' in get('#markName').inner_text()
+    click('#flagReturn')
     click('#nextSlot')
     page.set_input_files('#scFile',root / 'renal.jpg')
     wait('#scanAlert:visible')

@@ -126,6 +126,88 @@ const ScanCore=(()=>{
     }
     return out;
   }
+  // Estimate cell width from repeated, roughly round profiles. A log histogram
+  // limits the influence of tiny stain specks and large, connected clumps.
+  function typicalWidth(red){
+    const bins=new Float64Array(42),eligible=[];
+    for(const p of red){
+      if(p.peak||p.aspect>1.8||p.area<70||p.area<.24*p.span*p.span)continue;
+      const d=p.span/Math.sqrt(p.aspect),k=Math.round(5*Math.log2(d));
+      eligible.push(d);
+      for(let i=-2;i<=2;i++)bins[k+i]+=(3-Math.abs(i))*d;
+    }
+    if(eligible.length<4)return 0;
+    const centre=2**(bins.indexOf(Math.max(...bins))/5);
+    const cluster=eligible.filter(d=>d>centre*.74&&d<centre*1.35);
+    return cluster.length>=3?round(median(cluster)):0;
+  }
+  // Bridge small pale centres, but leave the exterior glass and large gaps open.
+  function fillRims(mask,w,h){
+    const work=new Int32Array(mask.length);
+    for(let i=0;i<mask.length;i++){
+      if(mask[i])continue;
+      let n=1,left=w,right=0,top=h,bottom=0;
+      mask[i]=2;work[0]=i;
+      for(let j=0;j<n;j++){
+        const k=work[j],x=k%w,y=(k/w)|0;
+        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+        if(x&&mask[k-1]===0){mask[k-1]=2;work[n++]=k-1;}
+        if(x+1<w&&mask[k+1]===0){mask[k+1]=2;work[n++]=k+1;}
+        if(y&&mask[k-w]===0){mask[k-w]=2;work[n++]=k-w;}
+        if(y+1<h&&mask[k+w]===0){mask[k+w]=2;work[n++]=k+w;}
+      }
+      if(left&&top&&right<w-1&&bottom<h-1&&right-left<=70&&bottom-top<=70)
+        for(let j=0;j<n;j++)mask[work[j]]=1;
+    }
+    for(let i=0;i<mask.length;i++)if(mask[i]===2)mask[i]=0;
+  }
+  // A pair of touching cells can share one outline. Find wide interiors
+  // separately, using orthogonal and diagonal costs of 3 and 4.
+  function interiors(mask,t){
+    const w=t.width,h=t.height,d=new Uint16Array(w*h),out=[];
+    for(let y=1;y<h-1;y++)for(let i=y*w+1;i<(y+1)*w-1;i++){
+      if(mask[i])d[i]=Math.min(d[i-1]+3,d[i-w]+3,d[i-w-1]+4,d[i-w+1]+4);
+    }
+    for(let y=h-2;y>0;y--)for(let i=(y+1)*w-2;i>y*w;i--){
+      if(d[i])d[i]=Math.min(d[i],d[i+1]+3,d[i+w]+3,d[i+w-1]+4,d[i+w+1]+4);
+    }
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+      const i=y*w+x,k=d[i];
+      if(k<15||k<=d[i-1]||k<d[i+1]||k<=d[i-w]||k<d[i+w]||
+        k<=d[i-w-1]||k<=d[i-w+1]||k<d[i+w-1]||k<d[i+w+1])continue;
+      const cx=x+.5+t.left,cy=y+.5+t.top;
+      if(owns(t,cx,cy))out.push({x:cx,y:cy,tile:t.n,span:round(2*k/3),peak:true});
+    }
+    return out;
+  }
+  function redQueue(red,diameter){
+    const result=[],bins=new Map(),gap=diameter*.66;
+    const take=p=>{
+      if(gap){
+        const x=Math.floor(p.x/gap),y=Math.floor(p.y/gap);
+        for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)
+          if(bins.get(i+','+j)?.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<gap))return;
+        const key=x+','+y;
+        if(!bins.has(key))bins.set(key,[]);
+        bins.get(key).push(p);
+      }
+      result.push(p);
+    };
+    const area=.7854*diameter**2;
+    for(const p of red){
+      if(p.peak)continue;
+      if(area&&(p.area<area*.31||p.area>area*1.58||p.span>diameter*2.1))continue;
+      const curved=p.aspect>=1.95&&p.bend>=.09,elongated=p.aspect>=2.45;
+      if(curved||elongated)take({...p,reason:curved?'Curved outline':'Elongated outline'});
+      else if(area&&p.aspect<=2.35)take({...p,kind:'centre',reason:'RBC candidate'});
+    }
+    if(diameter){
+      const candidates=red.filter(p=>p.peak&&p.span>=diameter*.59&&p.span<=diameter*1.38);
+      candidates.sort((a,b)=>b.span-a.span);
+      for(const p of candidates)take({...p,kind:'centre',reason:'RBC candidate'});
+    }
+    return result;
+  }
   function measure(data,t,mode){
     const w=t.width,h=t.height,n=w*h,film=mode==='film';
     if(data.length!==4*n||!['film','tissue'].includes(mode))throw Error('Invalid tile or preparation');
@@ -133,19 +215,35 @@ const ScanCore=(()=>{
     const hist=new Uint32Array(256);
     for(let i=0;i<n;i++){
       const k=4*i,r=data[k],g=data[k+1],b=data[k+2],v=(r*77+g*150+b*29)>>8;
-      lum[i]=v;hist[v]++;
+      lum[i]=v;hist[film?g:v]++;
       blue[i]=film?Number(b-r>12&&b-g>20&&g<164&&b>37):
         Number(b-g>9&&b-r> -16&&g<157&&r<189&&b>36);
     }
     let bg=255,nb=hist[255];
     while(bg>1&&nb<n*.11)nb+=hist[--bg];
-    if(film)for(let i=0;i<n;i++){
-      const k=4*i,r=data[k],g=data[k+1],b=data[k+2],v=lum[i];
-      red[i]=Number(v>36&&v<bg-23&&(b-g<22||r-b>20)&&b-r<18&&((r>g+7&&r>b-5)||v<bg-56));
+    if(film){
+      let low=0,count=hist[0],r0=0,b0=0,num=0;
+      while(low<bg&&count<n*.22)count+=hist[++low];
+      for(let k=0;k<data.length;k+=4)if(data[k+1]>=bg){
+        r0+=data[k]-data[k+1];b0+=data[k+2]-data[k+1];num++;
+      }
+      const limit=bg-clamp((bg-low)*.44,10,48);
+      r0/=num||1;b0/=num||1;
+      for(let i=0;i<n;i++){
+        const k=4*i,r=data[k],g=data[k+1],b=data[k+2];
+        if(blue[i]&&(b-r<=b0-r0+6||b-g<=b0+13))blue[i]=0;
+        red[i]=Number(g<limit&&lum[i]>32&&(r-g>r0+4||g<bg-55)&&b-r<Math.max(18,b0-r0+15)&&!blue[i]);
+      }
     }
     const q=quality(lum,t);
     const blueRegions=components(smooth(blue,w,h),t,film?'violet':'tissue',film?12:8);
-    const reds=film?components(smooth(red,w,h),t,'red',40):[];
+    let reds=[];
+    if(film){
+      const mask=smooth(red,w,h);
+      fillRims(mask,w,h);
+      const peaks=interiors(mask,t);
+      reds=components(mask,t,'red',40).concat(peaks);
+    }
     return {q,blueRegions,reds};
   }
   function location(t){return {x:t.q.x,y:t.q.y,tile:t.n,span:Math.min(t.w,t.h),kind:'quality',reason:t.q.issue};}
@@ -169,25 +267,25 @@ const ScanCore=(()=>{
     const qualityFlags=tiles.filter(t=>t.done&&t.q.issue).map(location);
     const typical=median(blue.filter(p=>!p.clipped).map(p=>p.area));
     const film=mode==='film';
-    const broad=blue.reduce((n,p)=>p.clipped?n:Math.max(n,p.area),0);
-    const mainSize=blue.length<8?45:Math.max(45,Math.min(typical*8,broad*.20));
-    const redSize=red.length>=10?median(red.map(p=>p.area)):0;
+    const diameter=film?typicalWidth(red):0;
+    const broad=blue.reduce((n,p)=>Math.max(n,p.area),0);
+    const mainSize=Math.max(45,diameter**2*.34,Math.min(typical*8,broad*.17),broad*.10);
     const isLarge=p=>p.area>=Math.max(50,typical*6);
-    const strong=[],small=[],shapes=[];
+    const strong=[],small=[];
     for(const p of blue){
       if(!film&&!isLarge(p)&&!p.clipped)continue;
       const main=film?(p.span>=12&&p.area>=mainSize):isLarge(p);
-      const reason=p.clipped?'Edge or merged stain':film?(main?'Violet profile':'Small violet mark'):'Large stained region';
+      const reason=film?(main?'Violet profile':'Small violet mark'):
+        p.clipped?'Edge or merged stain':'Large stained region';
       (main?strong:small).push({...p,reason});
     }
-    for(const p of red){
-      if(redSize&&(p.area<redSize*.40||p.area>redSize*1.8))continue;
-      if(p.aspect>=2.55 || (p.aspect>=1.95&&p.bend>=.09))
-        shapes.push({...p,reason:p.bend>=.09?'Curved outline':'Elongated outline'});
-    }
+    const shapes=[],centres=[];
+    if(film)for(const p of redQueue(red,diameter))(p.kind==='red'?shapes:centres).push(p);
     strong.sort((a,b)=>b.area-a.area);shapes.sort((a,b)=>b.bend-a.bend||b.aspect-a.aspect);
+    centres.sort((a,b)=>a.tile-b.tile||a.y-b.y||a.x-b.x);
     const items=unique([...strong,...shapes,...small]);
-    return {items:[...qualityFlags,...items],baseline:typical,redProfiles:red.length,violetProfiles:blue.length};
+    return {items:[...qualityFlags,...items,...centres],baseline:typical,diameter,
+      redProfiles:red.filter(p=>!p.peak).length,violetProfiles:blue.length};
   }
   function tally(items){
     const count={suggestions:0,attention:0,pending:0,reviewed:0,labelled:0,dismissed:0,labels:{}};
@@ -204,5 +302,19 @@ const ScanCore=(()=>{
     }
     return count;
   }
-  return {plan,route,owns,coverage,quality,measure,components,select,unique,tally};
+  function visual(tiles){
+    const checked=tiles.filter(t=>t.checked===true).length;
+    return {checked,total:tiles.length,remaining:tiles.length-checked};
+  }
+  function nextOpen(tiles,after=-1){
+    for(let step=1;step<=tiles.length;step++){
+      const i=(after+step)%tiles.length;
+      if(!tiles[i].checked)return i;
+    }
+    return -1;
+  }
+  function revisit(p){
+    return !!p.flagged||p.decision==='Unresolved'||(p.kind==='quality'&&!p.decision);
+  }
+  return {plan,route,owns,coverage,revisit,visual,nextOpen,quality,measure,components,select,unique,tally};
 })();
