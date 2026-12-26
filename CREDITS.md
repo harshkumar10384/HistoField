@@ -1,6 +1,6 @@
 # Image credits
 
-These six original photographs come from Wikimedia Commons. Each file is included unchanged under its own licence or public domain dedication. Click its title to see the source and attribution details. The project’s MIT licence covers its code, original teaching text and drawings. It does not relicense these photographs.
+These six original photographs come from Wikimedia Commons. Each file is included unchanged under its own licence or public domain dedication. Click its title to see the source and attribution details. The project does not relicense these photographs.
 
 | File | Original photograph | Creator | Terms |
 |---|---|---|---|

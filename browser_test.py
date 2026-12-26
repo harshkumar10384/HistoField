@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     page.on('dialog', lambda dialog: dialog.accept())
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.on('request', lambda req: requests.append(req.url) if req.url.startswith('http') else None)
-    page.goto((root / 'HistoField-0.5.html').as_uri())
+    page.goto((root / 'HistoField-0.5.1.html').as_uri())
     wait = page.wait_for_selector
     click = page.click
     get = page.locator

@@ -13,7 +13,7 @@ export const {cases,licences} = extract('slideData');
 const link = ([label,url]) => url ? '['+label+']('+url+')' : label;
 export function credits() {
   const lines = ['# Image credits', '',
-    'These six original photographs come from Wikimedia Commons. Each file is included unchanged under its own licence or public domain dedication. Click its title to see the source and attribution details. The project’s MIT licence covers its code, original teaching text and drawings. It does not relicense these photographs.', '',
+    'These six original photographs come from Wikimedia Commons. Each file is included unchanged under its own licence or public domain dedication. Click its title to see the source and attribution details. The project does not relicense these photographs.', '',
     '| File | Original photograph | Creator | Terms |','|---|---|---|---|'];
   for (const {file,link:url,credit:[title,author,lic]} of cases)
     lines.push('| '+link([file,file])+' | '+link([title,url])+' | '+author+' | '+link(licences[lic])+' |');
@@ -65,5 +65,5 @@ export function bundle(){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   writeFileSync(local('PATTERNS.md'),manual());
   writeFileSync(local('CREDITS.md'),credits());
-  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.5.html'),bundle());
+  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.5.1.html'),bundle());
 }

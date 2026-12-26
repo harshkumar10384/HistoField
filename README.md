@@ -68,7 +68,7 @@ node build.mjs --bundle
 node --test test.mjs
 ```
 
-The build regenerates the guide and photo credits, then produces **HistoField-0.5.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
+The build regenerates the guide and photo credits, then produces **HistoField-0.5.1.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
 
 - `index.html` contains the interface, study records, quiz, drawing exercise and original baseline.
 - `analysis.js` contains image measurements and comparison rules.
@@ -79,4 +79,4 @@ The build regenerates the guide and photo credits, then produces **HistoField-0.
 
 [Report a reproducible issue or propose a guide correction](https://github.com/harshkumar10384/HistoField/issues) using an included sample, expected behaviour and observed behaviour. Leave out private photographs and textbook scans.
 
-[MIT licence](LICENSE) for original code, study text and drawings. [Each photograph retains its own terms](CREDITS.md).
+[Image credits and usage terms](CREDITS.md).
