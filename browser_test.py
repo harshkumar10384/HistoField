@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     page.on('dialog', lambda dialog: dialog.accept())
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.on('request', lambda req: requests.append(req.url) if req.url.startswith('http') else None)
-    page.goto((root / 'HistoField-0.5.1.html').as_uri())
+    page.goto((root / 'HistoField-0.6.0.html').as_uri())
     wait = page.wait_for_selector
     click = page.click
     get = page.locator
@@ -99,10 +99,28 @@ with sync_playwright() as pw:
     click('#returnNext')
     r=report()
     d=r['route'][0]['field']
-    assert r['version']=='0.5' and r['remainingRevisits']==1
+    assert r['version']=='0.6.0' and r['remainingRevisits']==1
     assert d['visualCheck']=={'checked':1,'total':28,'remaining':27}
     assert d['redMap']['candidates']>100 and r['aggregate']['labelled']==0
     assert len(d['revisitMarkIds'])==1
+    assert d['elapsedMs']>0
+    click('#openCheck')
+    fits()
+    click('#runCheck')
+    click('#runCheck')
+    assert 'cancelled' in get('#checkStatus').inner_text()
+    click('#runCheck')
+    wait('#saveCheck:visible', timeout=60000)
+    with page.expect_download() as event:
+        click('#saveCheck')
+    assert event.value.suggested_filename=='histofield-check.json'
+    checks=json.loads(Path(event.value.path()).read_text())
+    print('Repeatability',checks)
+    assert checks['identical'] and checks['complete'] and checks['sample']=='blood'
+    assert len(checks['runs'])==2 and all(t['elapsedMs']>0 and t['tiles']==28 and
+        t['marks']==sum(p['kind']!='manual' for p in d['marks']) for t in checks['runs'])
+    click('#closeCheck')
+    assert report()==r
     click('#flagReturn')
     assert not get('#returnLine').is_visible()
     print('RBC review, tile sweep, pinning, reopening, zoom guard and flags passed.')

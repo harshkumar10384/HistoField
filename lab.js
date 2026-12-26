@@ -806,10 +806,7 @@ function renderRefs(){
   }
   $('download').onclick=()=>{
     if(!book.length)return;
-    const link=el('a','Save field records');
-    const url=URL.createObjectURL(new Blob([JSON.stringify(exportData(),null,2)],{type:'application/json'}));
-    link.href=url;link.download='histofield-notebook.json';document.body.append(link);
-    link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    saveJson('notebook',exportData());
   };
   function resetBook(){
     book.length=0;setCount=serial=0;$('studySet').replaceChildren();newSet();renderBook();

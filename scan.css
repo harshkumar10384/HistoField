@@ -190,3 +190,24 @@
 #sweep #resumeSweep{width:100%}
 #sweepTrack{gap:1px}
 @media(max-width:540px){#stagePlan #gridMessage{flex-basis:100%}}
+
+/* The offline check stays separate from the field under review. */
+#openCheck{padding:9px 12px;min-height:44px;color:var(--teal);background:var(--pale)}
+#phoneCheck{color:var(--ink);background:var(--white);width:min(420px,94vw);max-width:none;max-height:92vh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:22px;padding:20px;box-shadow:0 24px 80px #102e2940}
+#phoneCheck::backdrop{background:#102e29a8}
+#phoneCheck .row{color:var(--teal)}
+#phoneCheck h2{margin:6px 0}
+#phoneCheck p{line-height:1.42;font-size:15px}
+#phoneCheck .small{font-size:13px;margin-top:4px}
+#closeCheck{font-size:13px;padding:7px 12px}
+.checkSource,.checkTimes,.checkActions{display:flex;align-items:center;gap:12px;margin:16px 0}
+.checkSource img{border-radius:13px;object-fit:cover}
+.checkSource label{min-width:0;flex:1;font-size:13px;font-weight:600}
+#checkSample{display:block;margin-top:3px;color:var(--ink);width:100%;border:1px solid var(--line);border-radius:9px;font-size:16px;background:white;padding:7px;min-height:44px}
+.checkTimes{background:var(--pale);padding:13px 0;margin-bottom:4px;border-radius:13px}
+.checkTimes div{width:50%;text-align:center;color:var(--teal)}
+.checkTimes div+div{border-left:1px solid #bdd6ca}
+.checkTimes strong{display:block;font:normal 25px/1.25 Georgia,serif;color:var(--ink)}
+#checkProgress{height:6px;width:100%;accent-color:var(--teal);display:block;margin:12px 0}
+.checkActions button{flex:1;white-space:nowrap;padding:10px}
+#runCheck{background:var(--teal);color:white}

@@ -4,7 +4,9 @@
 
 **[Try the app](#try-the-app)** · [109-entry guide](PATTERNS.md) · [Scan and model results](SCANNING.md) · [Previous lab audit](AUDIT.md) · [Methods](METHODS.md) · [Image credits](CREDITS.md)
 
-In **0.5**, start a zigzag scan, then use **Next unchecked** to inspect every tile by eye. Pin a feature in the enlarged tile and choose **Flag for higher power**. **Next revisit** gathers flags, unresolved observations and pending focus checks across your scanned fields. Only observations you save enter the count.
+**0.6.0 · Android prototype** runs the same portable app in Android System WebView. Try **Phone check → Run twice** without a slide. Pick one of six teaching images and compare the two scan times and results. [Build the test APK](#android-prototype) or run the same check in a browser.
+
+To review a field, start a zigzag scan, then use **Next unchecked** to inspect every tile by eye. Pin a feature in the enlarged tile and choose **Flag for higher power**. **Next revisit** gathers flags, unresolved observations and pending focus checks across your scanned fields. Only observations you save enter the count.
 
 **[Full-field location tests](FIELD_TESTS.md)** · [Scan walkthrough](SCANNING.md) · [Single-cell model results](browser-metrics.json)
 
@@ -59,6 +61,28 @@ Use permitted, non-identifying teaching fields only. Keep names and labels out o
 
 The app makes no upload requests and writes no browser storage. Reload to clear both workspaces. Clear scan and Clear lab reset their own data independently. The optional JSON export excludes image bytes, original filenames, free-text names and EXIF. Keep exports and source photos private. The device’s own camera app may save or sync photos separately. External reference links open other sites.
 
+## Android prototype
+
+On Linux or macOS, install Node.js, Python 3, JDK 21, the Android SDK platform 36 and build tools 36.0.0. Set `ANDROID_HOME` to the SDK directory. Run from the repository root.
+
+```sh
+python3 build_android.py
+```
+
+The build verifies the signature, alignment and embedded HTML in **HistoField-0.6.0.apk**. The package is `io.github.harshkumar10384.histofield.prototype` for Android 9 or later with a current Android System WebView. A local test key is created in `~/.android/histofield-prototype.p12`. Keep it private. Builds signed by a different key require a fresh install. This key is for development only.
+
+**First test on a phone**
+
+1. Turn on airplane mode and open HistoField. The included examples work without camera access.
+2. Tap **Phone check → Run twice**. The default film has 28 tiles. Compare the times and save the optional JSON report. Try another example from the menu.
+3. Close the check. Use **Start scan**, pause and resume, then open **Visual check**. Flag a location and use **Next revisit** to find it. Run the phone check again to confirm that the flag stays in place.
+4. Export the scan before leaving. A report is a record of your observations. It cannot reopen a session. Android can discard background apps.
+5. Optionally use **Open photo** with a non-identifying teaching image. **Take photo** opens a camera app. **Photo lab** also offers a live preview on supported devices.
+
+The check compares tile coverage, quality measurements and every automatic mark in the same order, including location and any model output. The short code is a convenience for comparing runs. A match can include identical errors. The included images cannot establish accuracy on new slides or validate phone optics. Timings include image opening, analysis and frame scheduling. The check omits drawing the normal map. Android host PSS, when available, is a snapshot in KiB and excludes the separate WebView renderer. Different devices may decode images differently.
+
+The APK requests camera access only for camera features. It declares no network or storage permissions. Android's file pickers handle imports and exports. Choose a local folder for offline use. Camera captures can remain in private temporary files until the activity is destroyed or next created. External reference links open separately. Clearing an in-app workspace leaves independently saved files intact.
+
 ## Build and test
 
 The build and unit tests require only a recent Node.js installation. Run them from the repository root.
@@ -68,7 +92,7 @@ node build.mjs --bundle
 node --test test.mjs
 ```
 
-The build regenerates the guide and photo credits, then produces **HistoField-0.5.1.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
+The build regenerates the guide and photo credits, then produces **HistoField-0.6.0.html** with the scripts, styles and original photos embedded. Send that one file to a phone for offline study. For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000).
 
 - `index.html` contains the interface, study records, quiz, drawing exercise and original baseline.
 - `analysis.js` contains image measurements and comparison rules.

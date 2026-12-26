@@ -190,8 +190,25 @@ a {color:var(--teal);text-underline-offset:3px}
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="#096456" stroke="none"/><circle cx="18" cy="18" r="9.7" stroke="#d3f2d9"/><circle cx="15" cy="15" r="3" fill="#d3f2d9" stroke="none"/><circle cx="22" cy="20" r="2.7" fill="#ffb4c1" stroke="none"/><path d="M18 5v5m0 16v5M5 18h5m16 0h5" stroke="#d3f2d9"/></svg>HistoField</div>
-  <div class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>On device</div>
+  <button class="local" id="openCheck" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Phone check</button>
 </header>
+<dialog id="phoneCheck" aria-labelledby="checkTitle">
+  <div class="row"><span class="mini">Offline · 0.6.0</span><button id="closeCheck">Close</button></div>
+  <h2 id="checkTitle">Phone check</h2>
+  <p>Scan one example twice to check speed and repeatability. Your current field stays untouched.</p>
+  <div class="checkSource">
+    <img id="checkThumb" alt="" width="64" height="64">
+    <label>Teaching image<select id="checkSample"></select></label>
+  </div>
+  <div class="checkTimes">
+    <div><span class="mini">First scan</span><strong id="checkFirst">—</strong></div>
+    <div><span class="mini">Second scan</span><strong id="checkSecond">—</strong></div>
+  </div>
+  <progress id="checkProgress" max="100" value="0" aria-label="Two scans"></progress>
+  <div role="status"><strong id="checkStatus">Ready to scan</strong><p id="checkDetails" class="small">No slide or camera needed.</p></div>
+  <div class="checkActions"><button id="runCheck">Run twice</button><button id="saveCheck" hidden>Save JSON</button></div>
+  <p class="small">Matching results can still contain mistakes. This check measures repeatability only.</p>
+</dialog>
 <main>
 <nav id="tabs" aria-label="Study mode">
  <button data-tab="scan" aria-pressed="true">Scan</button>
@@ -575,7 +592,7 @@ a {color:var(--teal);text-underline-offset:3px}
 </details>
   <noscript>Enable JavaScript in your browser to start the exercise.</noscript>
 </main>
-<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.5.1</span></footer>
+<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.6.0</span></footer>
 <script type="application/json" id="guideData">
 {
  "sources": {
@@ -2626,6 +2643,14 @@ const {records,sources} = JSON.parse($('guideData').textContent);
 const byId = Object.fromEntries(records.map(r=>[r.id,r]));
 const slideFor = id => slides.find(s=>s.id===id);
 const plate = {villus:'gut',ile:'gut',corpus:'renal',kidney:'renal',infarct:'inf',adip:'fat',steat:'steat',film:'blood'};
+function saveJson(kind,data){
+  const body=JSON.stringify(data,null,2);
+  if(window.HistoAndroid?.saveJson){window.HistoAndroid.saveJson(kind,body);return;}
+  const a=el('a','Save report');
+  const url=URL.createObjectURL(new Blob([body],{type:'application/json'}));
+  a.href=url;a.download='histofield-'+kind+'.json';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
 function el(tag,text,cls){
   const e=document.createElement(tag);
   if(text!==undefined) e.textContent=text;

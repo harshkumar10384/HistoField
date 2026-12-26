@@ -7,6 +7,7 @@ const scanDesk=(()=>{
   const tileCanvas=canvas(1),tileCtx=tileCanvas.getContext('2d',{willReadFrequently:true});
   const chip=canvas(28),chipCtx=chip.getContext('2d',{willReadFrequently:true});
   const map=$('overview'),ctxMap=map.getContext('2d');
+  const preview=canvas(1);
   const crop=$('detailCrop'),ctxCrop=crop.getContext('2d');
   const glass=$('highView');
   const lenses=[4,10,20,40,60,100];
@@ -43,6 +44,7 @@ const scanDesk=(()=>{
     blue=[];red=[];cursor=0;
   }
   function resetView(){
+    preview.width=preview.height=1;
     linkJob++;selected=tilePoint=null;tileIndex=0;onHigher=pinning=false;overlay=true;filter='main';
     msg('actionNotice','');$('closeup').open=false;alertUser();
   }
@@ -189,6 +191,7 @@ const scanDesk=(()=>{
     const f=field(),done=surveyed()&&!!photo&&!loading;
     drawStage();
     const busy=running||loading;
+    $('openCheck').disabled=busy;
     $('sampleChooser').hidden=stage;
     $('scanSetup').hidden=done;$('scReview').hidden=!done;
     $('scanSample').value=f?.sampleId||'';
@@ -238,14 +241,14 @@ const scanDesk=(()=>{
     $('scanPrep').value='film';$('scanLens').value='unknown';grid=core.route(+$('rowCount').value,+$('colCount').value);slot=0;sync();
     msg('fieldName','Choose an image');
   };
-  function oneTile(t){
+  function measureTile(t,image,mode,violet,reds){
     tileCanvas.width=t.width;tileCanvas.height=t.height;
     tileCtx.fillStyle='white';tileCtx.fillRect(0,0,t.width,t.height);
-    tileCtx.drawImage(photo,t.left,t.top,t.width,t.height,0,0,t.width,t.height);
+    tileCtx.drawImage(image,t.left,t.top,t.width,t.height,0,0,t.width,t.height);
     const data=tileCtx.getImageData(0,0,t.width,t.height).data;
-    const result=core.measure(data,t,field().mode);
-    for(const p of result.blueRegions)blue.push(p);
-    for(const p of result.reds)red.push(p);
+    const result=core.measure(data,t,mode);
+    for(const p of result.blueRegions)violet.push(p);
+    for(const p of result.reds)reds.push(p);
     t.q=result.q;t.done=true;
   }
   function advance(ticket){
@@ -253,7 +256,7 @@ const scanDesk=(()=>{
     const f=field();
     try{
       if(cursor===f.tiles.length){compareProfiles(ticket);return;}
-      oneTile(f.tiles[cursor++]);
+      measureTile(f.tiles[cursor++],photo,f.mode,blue,red);
       if(blue.length+red.length>180000)throw Error('Too many profiles to review safely on a phone. Divide the image into smaller fields.');
       if(cursor===f.tiles.length){
         const result=core.select(f.tiles,f.mode,blue,red);
@@ -269,15 +272,18 @@ const scanDesk=(()=>{
   function discardRun(){
     cancel();const f=field();if(f){f.tiles=core.plan(f.width,f.height);f.items=[];f.compared=0;f.complete=false;}sync();
   }
+  let elapsed=0,started=0;
   function pause(){
     if(!running||pauseFlag)return;
+    elapsed+=performance.now()-started;
     pauseFlag=true;job++;sync();
   }
   $('runScan').onclick=()=>{
     if(!photo||loading)return;
     if(running&&!pauseFlag){pause();return;}
     alertUser();
-    if(!running){cursor=0;blue=[];red=[];running=true;overlay=true;}
+    if(!running){cursor=0;blue=[];red=[];running=true;overlay=true;elapsed=0;}
+    started=performance.now();
     pauseFlag=false;const ticket=++job;sync();requestAnimationFrame(()=>advance(ticket));
   };
   $('stopScan').onclick=discardRun;
@@ -292,14 +298,20 @@ const scanDesk=(()=>{
     const cover=core.coverage(f?.tiles||[]);
     msg('coverage',cover.percent+'%');$('scFill').style.width=cover.percent+'%';
     const status=loading?'Opening photo…':!f?'Waiting for image':running?(pauseFlag?'Paused · ':'Scanning · ')+cover.done+' / '+cover.total+' tiles':
-      f.complete?cover.done+' / '+cover.total+' tiles · '+units(f.obj):cover.total+' tiles · ready to scan';
+      f.complete?cover.done+' / '+cover.total+' tiles · '+(f.elapsedMs/1000).toFixed(2)+' s · '+units(f.obj):cover.total+' tiles · ready to scan';
     msg('scanStatus',status);
     if(!photo||!f){map.width=920;map.height=480;return;}
     const zoom=Math.min(1140/f.width,980/f.height);
     const w=Math.round(zoom*f.width),h=Math.round(zoom*f.height);
     if(map.width!==w||map.height!==h){map.width=w;map.height=h;}
     const c=ctxMap,unit=Math.max(1.3,w/540);
-    c.fillStyle='#fff';c.fillRect(0,0,w,h);c.drawImage(photo,0,0,w,h);
+    // Resample once per photo, then redraw just the overlay at each tile.
+    if(preview.width!==w||preview.height!==h){
+      preview.width=w;preview.height=h;
+      const base=preview.getContext('2d');
+      base.fillStyle='#fff';base.fillRect(0,0,w,h);base.drawImage(photo,0,0,w,h);
+    }
+    c.drawImage(preview,0,0);
     if(!overlay)return;
     const current=selected||tilePoint;
     const at=running?Math.min(f.tiles.length-1,Math.max(0,cursor-1)):current?current.tile-1:-1;
@@ -645,8 +657,7 @@ const scanDesk=(()=>{
     }
     showResult('Compare with '+result.label.toLowerCase(),byId[byName[result.label]].look+' Experimental single-cell match. Check it yourself.');
   }
-  function infer(p,cropSrc,side,linked){
-    const f=field();
+  function infer(p,cropSrc,side,linked,f=field()){
     const x=Math.round(cropSrc.x-side/2),y=Math.round(cropSrc.y-side/2);
     const edge=x<0||y<0||x+side>cropSrc.im.width||y+side>cropSrc.im.height;
     chipCtx.fillStyle='white';chipCtx.fillRect(0,0,28,28);
@@ -659,6 +670,12 @@ const scanDesk=(()=>{
       (linked?cropSrc.issue:f.tiles[p.tile-1].q.issue?'Check tile focus and exposure first.':'');
     return fail?{label:null,reason:fail}:CellNet.classify(rgb);
   }
+  function screenProfile(f,p,im){
+    if(p?.reason==='Violet profile'){
+      p.crop=clamp(Math.round(p.span*2.45),28,Math.min(1600,Math.max(f.width,f.height)));
+      p.model=infer(p,{im,x:p.x,y:p.y,objective:f.obj},p.crop,false,f);
+    }
+  }
   // Compare primary violet profiles one at a time so the map remains responsive.
   function compareProfiles(ticket){
     if(ticket!==job||!running||pauseFlag)return;
@@ -666,16 +683,13 @@ const scanDesk=(()=>{
     try{
       let frameStart=performance.now();
       do{
-        const p=f.items[f.compared++];
-        if(p?.reason==='Violet profile'){
-          p.crop=clamp(Math.round(p.span*2.45),28,Math.min(1600,Math.max(f.width,f.height)));
-          p.model=infer(p,{im:photo,x:p.x,y:p.y,objective:f.obj},p.crop,false);
-        }
+        screenProfile(f,f.items[f.compared++],photo);
       }while(f.compared<f.items.length&&performance.now()-frameStart<12);
       if(f.compared<f.items.length){
         msg('scanStatus','Checking marks · '+f.compared+' / '+f.items.length);
         requestAnimationFrame(()=>compareProfiles(ticket));return;
       }
+      f.elapsedMs=Math.round(elapsed+performance.now()-started);
       f.complete=true;cancel();sync();
     }catch(e){discardRun();alertUser(e.message);}
   }
@@ -763,7 +777,7 @@ const scanDesk=(()=>{
         crop:Math.round(link.crop*link.width/link.im.width),model:link.model,quality:link.issue,registration:'manual'};
       return basic;
     });
-    return {source:f.origin,sample:f.sampleId,width:f.width,height:f.height,mode:f.mode,objective:f.obj,
+    return {source:f.origin,elapsedMs:f.elapsedMs,sample:f.sampleId,width:f.width,height:f.height,mode:f.mode,objective:f.obj,
       coverage:core.coverage(f.tiles),visualCheck:core.visual(f.tiles),tiles:f.tiles,marks,tally:core.tally(f.items),
       revisitMarkIds:f.items.filter(core.revisit).map(p=>p.id),
       redMap:f.mode==='film'?{estimatedWidthPx:f.diameter||null,candidates:f.items.filter(redCell).length}:null,
@@ -771,7 +785,7 @@ const scanDesk=(()=>{
   }
   function exportReport(){
     const fields=completed(),schedule=stage?grid:[{n:1,row:0,col:0,field:single}];
-    return {version:'0.5',purpose:'Teaching only. Marks and labels are unverified. Adjacent fields can overlap.',
+    return {version:'0.6.0',purpose:'Teaching only. Marks and labels are unverified. Adjacent fields can overlap.',
       units:'x,y from top left in image pixels. Objective is user-entered. Crop is width in pixels.',
       workflow:stage?'manual stage':'image',positions:schedule.length,positionsScanned:fields.length,
       aggregate:core.tally(fields.flatMap(f=>f.items)),remainingRevisits:returns().length,
@@ -780,10 +794,90 @@ const scanDesk=(()=>{
   }
   $('scExport').onclick=()=>{
     if(!completed().length)return;
-    const a=el('a','Save scan data');
-    const url=URL.createObjectURL(new Blob([JSON.stringify(exportReport(),null,2)],{type:'application/json'}));
-    a.href=url;a.download='histofield-scan.json';document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    saveJson('scan',exportReport());
+  };
+  // Benchmark only bundled examples. Keep both scans independent of the open field.
+  const dialog=$('phoneCheck'), selector=$('checkSample');
+  let checkJob=0,checking=false,report=null;
+  selector.append(...allSources.map(id=>option(id,slideFor(id).name)));
+  function resetCheck(){
+    report=null;
+    $('checkThumb').src=slideFor(selector.value).file;
+    $('checkProgress').value=0;
+    msg('checkFirst','—');msg('checkSecond','—');
+    msg('checkStatus','Ready to scan');msg('checkDetails','No slide or camera needed.');
+    $('saveCheck').hidden=true;
+  }
+  function checkState(active){
+    checking=active;selector.disabled=active;
+    msg('runCheck',active?'Cancel':report?'Run again':'Run twice');
+    if(!active)tileCanvas.width=tileCanvas.height=1;
+  }
+  function stopCheck(){
+    if(!checking)return;
+    checkJob++;resetCheck();checkState(false);msg('checkStatus','Check cancelled');
+  }
+  selector.onchange=resetCheck;
+  $('openCheck').onclick=()=>{
+    if(loading||running)return;
+    photoLab.stopLive();
+    if(!report)resetCheck();
+    dialog.showModal();
+  };
+  $('closeCheck').onclick=()=>{stopCheck();dialog.close();};
+  dialog.onclose=stopCheck;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCheck();});
+  $('saveCheck').onclick=()=>{if(report)saveJson('check',report);};
+  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  async function testPass(id,pass,ticket){
+    const source=slideFor(id).file, start=performance.now();
+    const im=await readPhoto(source);
+    const f=fresh(source,im,id==='blood'?'film':'tissue','unknown',id,'example');
+    const violet=[],reds=[];
+    for(const [i,t] of f.tiles.entries()){
+      await nextFrame();
+      if(ticket!==checkJob)return;
+      measureTile(t,im,f.mode,violet,reds);
+      $('checkProgress').value=50*(pass+(i+1)/f.tiles.length);
+      msg('checkStatus','Scan '+(pass+1)+' of 2 · Tile '+(i+1)+' of '+f.tiles.length);
+    }
+    Object.assign(f,core.select(f.tiles,f.mode,violet,reds));
+    for(const p of f.items)screenProfile(f,p,im);
+    const elapsedMs=Math.round(performance.now()-start);
+    const coverage=core.coverage(f.tiles);
+    const result=JSON.stringify([coverage,f.tiles.map(t=>t.q),f.items]);
+    // A compact reference for manual comparisons. Within a check compare the full strings.
+    let code=2166136261;
+    for(let i=0;i<result.length;i++)code=Math.imul(code^result.charCodeAt(i),16777619);
+    const stats={elapsedMs,tiles:coverage.done,totalTiles:coverage.total,marks:f.items.length,
+      resultCode:(code>>>0).toString(16).padStart(8,'0')};
+    if(window.HistoAndroid?.hostPssKiB)stats.androidHostPssKiB=window.HistoAndroid.hostPssKiB();
+    msg(pass?'checkSecond':'checkFirst',(elapsedMs/1000).toFixed(2)+' s');
+    return {result,stats};
+  }
+  $('runCheck').onclick=async()=>{
+    if(checking){stopCheck();return;}
+    const ticket=++checkJob,id=selector.value;
+    resetCheck();checkState(true);
+    try{
+      const a=await testPass(id,0,ticket);
+      if(ticket!==checkJob)return;
+      const b=await testPass(id,1,ticket);
+      if(ticket!==checkJob)return;
+      const runs=[a.stats,b.stats];
+      const complete=runs.every(r=>r.tiles===r.totalTiles&&r.tiles>0);
+      const identical=a.result===b.result;
+      report={version:'0.6.0',sample:id,complete,identical,runs,
+        purpose:'Repeatability only. Android host PSS excludes the renderer and is not peak memory.'};
+      const matched=complete&&identical;
+      msg('checkStatus',!complete?'Incomplete scan':!identical?'Results differ':
+        !a.stats.marks?'Both scans returned no marks':'Both scans match');
+      msg('checkDetails',matched?a.stats.tiles+' tiles · '+a.stats.marks+' marks per scan · '+a.stats.resultCode:
+        'Save the report to compare both runs.');
+      $('saveCheck').hidden=false;
+    }catch(e){
+      if(ticket===checkJob){msg('checkStatus','Check stopped');msg('checkDetails',e.message);}
+    }finally{if(ticket===checkJob)checkState(false);}
   };
   // A small blind exercise. The raw reference RGB bytes are the first validation image
   // of each of the five classes, with no selection based on network scores.
