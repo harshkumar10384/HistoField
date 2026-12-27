@@ -1,4 +1,4 @@
-package io.github.harshkumar10384.histofield.prototype;
+package io.github.harshkumar10384.histofield.auto;
 
 import android.Manifest;
 import android.app.Activity;

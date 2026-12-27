@@ -54,6 +54,7 @@ const photoLab=(()=>{
     $('cut').value='0';$('minimum').value='10';marksVisible=true;
   }
   function forget(){
+    PatternView.clear($('labPattern'));
     current=raw=frame=signature=fieldScale=white=whiteAt=region=null;
     edits=[];layer='rgb';tool='centre';
     resetCrop();cleanTraces();resetSpotSettings();
@@ -88,7 +89,22 @@ const photoLab=(()=>{
     pane=meta.kind==='demo'?'measure':'inspect';
     rerender();
     if(meta.kind==='demo'){$('calibration').open=true;selectTool('ruler');}
-    if(!$('lab').hidden)$('setup').scrollIntoView({block:'start'});
+    if(meta.kind!=='demo'){
+      const active=current;
+      let overridden=false;
+      const control=$('prepType');
+      const original=control.value;
+      control.addEventListener('change',()=>{overridden=true;},{once:true});
+      PatternView.start($('labPattern'),image,r=>{
+        if(active!==current)return;
+        current.automatic=r;
+        if(overridden||control.value!==original||meta.kind==='example'||tool!=='centre'||pane!=='inspect')return;
+        control.value=r.workflow==='film'?'film':r.workflow==='tissue'&&r.summary.stain>.08&&r.summary.other<.42?'he':'other';
+        setTopic(prep()==='film'?'white':'space');
+        rerender();
+      });
+    }
+    if(!$('lab').hidden)$(meta.kind==='demo'?'setup':'labPattern').scrollIntoView({block:'start'});
   }
   function decode(url){
     return new Promise((resolve,reject)=>{

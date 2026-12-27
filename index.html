@@ -193,7 +193,7 @@ a {color:var(--teal);text-underline-offset:3px}
   <button class="local" id="openCheck" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Phone check</button>
 </header>
 <dialog id="phoneCheck" aria-labelledby="checkTitle">
-  <div class="row"><span class="mini">Offline · 0.6.0</span><button id="closeCheck">Close</button></div>
+  <div class="row"><span class="mini">Offline · 0.8.0</span><button id="closeCheck">Close</button></div>
   <h2 id="checkTitle">Phone check</h2>
   <p>Scan one example twice to check speed and repeatability. Your current field stays untouched.</p>
   <div class="checkSource">
@@ -219,11 +219,19 @@ a {color:var(--teal);text-underline-offset:3px}
 </nav>
 <section id="scan" aria-label="Scan and review">
   <div class="intro row">
-    <div><h1>Scan the field</h1><p>Scan in rows. Check each tile and flag areas to revisit.</p></div>
+    <div><h1>Identify a field</h1><p>Open a photo or try a sample. The comparison starts automatically.</p></div>
     <div class="mode" role="group" aria-label="Scan workflow">
       <button id="oneMode" aria-pressed="true">One image</button><button id="stageMode" aria-pressed="false">Stage grid</button>
     </div>
   </div>
+  <div class="patternStart">
+        <div class="scActions acquire">
+          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Take photo<input id="scCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 17l5-5 4 4 5-6 4 5"/><circle cx="8" cy="8" r="1"/></svg>Open photo<input id="scFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        </div>
+    <div id="quickCases" aria-label="Try a teaching photo"></div>
+  </div>
+  <section class="patternPanel" id="scanPattern" aria-label="Automatic field comparison" aria-live="polite" hidden></section>
   <section id="stagePlan" hidden aria-label="Manual microscope stage">
     <div class="stageSetup">
       <div><h2>Plan your sweep</h2><p class="small">Start at the top left. Move the stage by hand, keep a little overlap and follow the numbered fields.</p></div>
@@ -267,13 +275,9 @@ a {color:var(--teal);text-underline-offset:3px}
     <div class="scanRight pane">
       <section id="scanSetup" aria-label="Scan controls">
         <span class="eyebrow" id="setupTitle">Select a field</span>
-        <div class="scActions acquire">
-          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Take photo<input id="scCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
-          <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 17l5-5 4 4 5-6 4 5"/><circle cx="8" cy="8" r="1"/></svg>Open image<input id="scFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
-        </div>
-        <label id="sampleChooser">Or try a teaching slide<select id="scanSample"></select></label>
+        <label id="sampleChooser">Teaching slides<select id="scanSample"></select></label>
         <div class="scFields">
-          <label>Preparation<select id="scanPrep"><option value="film">Blood film</option><option value="tissue">Tissue section</option></select></label>
+          <label>Review mode<select id="scanPrep"><option value="film">Blood film</option><option value="tissue">Tissue section</option></select></label>
           <label>Objective<select id="scanLens"><option value="unknown">Unknown</option><option value="4">4×</option><option value="10">10×</option><option value="20">20×</option><option value="40">40×</option><option value="60">60×</option><option value="100">100×</option></select></label>
         </div>
         <p id="modeHelp" class="small"></p>
@@ -420,6 +424,7 @@ a {color:var(--teal);text-underline-offset:3px}
   <div id="burst" hidden></div>
   <div id="message" role="alert" class="warn" hidden></div>
  </div>
+ <section class="patternPanel" id="labPattern" aria-label="Automatic photo comparison" hidden></section>
  <div class="workspace bench">
   <div class="station">
    <div class="setup" id="setup">
@@ -464,10 +469,10 @@ a {color:var(--teal);text-underline-offset:3px}
     <button data-pane="inspect" aria-pressed="true">Inspect</button>
     <button data-pane="spots">Spots</button>
     <button data-pane="measure">Measure</button>
-    <button data-pane="identify">Identify</button>
-    <button data-pane="library">Match</button>
+    <button data-pane="identify">Clues</button>
+    <button data-pane="library">My set</button>
    </div>
-   <div class="pane" id="welcome" hidden><h2>Start with a sample</h2><p class="sub">Select liver H&amp;E, a blood film or the ruler demo. You can also explore Identify and Match without a photo.</p></div>
+   <div class="pane" id="welcome" hidden><h2>Start with a sample</h2><p class="sub">Select liver H&amp;E, a blood film or the ruler demo. Use Clues and My set for optional practice.</p></div>
    <section id="inspect" class="pane">
     <span class="eyebrow">01 · Image quality</span>
     <h2 id="qualityTitle">Field check</h2>
@@ -532,7 +537,7 @@ a {color:var(--teal);text-underline-offset:3px}
     <details><summary>How to trace</summary><p>Centre a cell, then use Cell to place at least four points in order around the border. The outline closes automatically. Use Nucleus only for a complete, single nucleus inside the cell. The white line outlines the cell, yellow outlines its nucleus and cyan is the ruler.</p><p>Changing the crop resets traces, marks and observation answers. For keyboard marking, focus the image and use arrows, Shift for larger steps and Enter to place a point.</p></details>
    </section>
    <section class="pane" id="identify" hidden>
-    <span class="eyebrow">04 · Guided observation</span><h2>Read the pattern</h2>
+    <span class="eyebrow">04 · Optional manual practice</span><h2>Read the pattern</h2>
     <p class="sub">Use your own observations to find entries worth comparing. Choose “Unsure” if a feature is missing or indistinct.</p>
     <label for="topic">What are you comparing?</label><select id="topic"></select>
     <div id="questions"></div>
@@ -591,8 +596,13 @@ a {color:var(--teal);text-underline-offset:3px}
   <div id="credits"></div>
 </details>
   <noscript>Enable JavaScript in your browser to start the exercise.</noscript>
+<details id="patternCredits"><summary>Automatic comparison · sources and limits</summary>
+  <p>Version 0.8 checks for a centred white cell, looks for a dark eyepiece rim and compares fields with 35 reduced teaching images. The organ and expected cell type are study prompts drawn from a pattern match. The tissue model does not segment or verify individual tissue cells. It cannot determine invasion, surgical margins or disease severity. A close match can be wrong. Each image retains its original terms. The following pictures were resized and JPEG encoded.</p>
+  <p>Keratin Pearl, <a href="https://universe.roboflow.com/keratin-pearl/oscc-bacw9/dataset/2" target="_blank" rel="noopener">OSCC v2</a> and Kather et al., <a href="https://doi.org/10.5281/zenodo.1214456" target="_blank" rel="noopener">CRC-VAL-HE-7K</a> under CC BY 4.0. Blood fields from BCCD by Shenggan and Chula-RBC-12 by Chula-PIC-Lab. See the source repository for methods and test limitations.</p>
+  <div id="allPatternRefs"></div>
+</details>
 </main>
-<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.6.0</span></footer>
+<footer><span>For study only. Do not use for diagnosis or patient care.</span><span>HistoField · 0.8.0</span></footer>
 <script type="application/json" id="guideData">
 {
  "sources": {
@@ -2913,5 +2923,12 @@ $('a').value='duct';$('b').value='vessel';drawPair();
 <script src="scanCore.js"></script>
 <script src="weights.js"></script>
 <script src="network.js"></script>
+<script src="fieldWeights.js"></script>
+<script src="pearlWeights.js"></script>
+<script src="tissueBank.js"></script>
+<script src="fieldDescriptors.js"></script>
+<script src="patterns.js"></script>
+<script src="patternView.js"></script>
 <script src="scanner.js"></script>
+
 </body></html>

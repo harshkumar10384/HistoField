@@ -27,7 +27,7 @@ const signature = fn => describe(pixels(fn),n);
 const bank = [checks,stripes].map(fn => ({ signature:signature(fn) }));
 
 test('every script parses and the document includes the camera and connection restriction',()=>{
-  assert.equal(scripts.length,11);
+  assert.equal(scripts.length,17);
   scripts.forEach(m => new Script(m[2]));
   assert.match(html,/capture="environment"/);
   assert.match(html,/connect-src 'none'/);
@@ -507,4 +507,76 @@ test('field benchmark totals and one-to-one constraints reconcile',()=>{
         assert.equal(Object.values(a.byType).reduce((total,b)=>total+b[n],0),a[n]);
     }
   }
+});
+
+const patternCode=['fieldWeights','pearlWeights','tissueBank','fieldDescriptors','patterns'].map(id=>scripts.find(s=>s[1]===id)[2]).join('\n');
+const {pe,teachingBank,descs}=runInNewContext(patternCode+'\n({pe:PatternEngine,teachingBank:TissueBank,descs:FieldDescriptors})',{atob});
+test('all 35 teaching pictures are local, credited and have finite descriptors',()=>{
+  assert.equal(teachingBank.length,35);assert.equal(new Set(teachingBank.map(r=>r.id)).size,35);
+  for(const r of teachingBank){
+    assert.match(r.image,/^data:image\/jpeg;base64,/);
+    assert.ok(r.author&&r.source.startsWith('https://')&&r.license);
+    assert.equal(descs[r.id].length,21);assert.ok(descs[r.id].every(Number.isFinite));
+  }
+});
+test('neutral blank image produces no usable stain signal or comparison',()=>{
+  const a=pe.inspect(raster(()=>[255,255,255]),128,128);
+  assert.ok(a.summary.reason);assert.equal(a.summary.round,0);assert.equal(a.summary.stain,0);
+});
+test('round pale regions are proposals, and do not include the outer border',()=>{
+  const img=raster((x,y)=>Math.hypot(x-64,y-65)<12||x<12?[251,250,251]:[190,100,156]);
+  const a=pe.inspect(img,128,128,true);
+  assert.equal(a.summary.round,1);assert.ok(Math.abs(a.spaces[0].x-.5)<.02);
+  assert.ok(a.summary.hShare>0&&a.summary.hShare<1);assert.equal(a.layers.edges.length,128**2);
+});
+test('the two networks run in pure JS with finite scores and no dependencies',()=>{
+  const rgb=raster((x,y)=>[140+x%60,50+y%100,142],127);
+  const scores=pe.classify(rgb);
+  assert.equal(scores.length,10);assert.ok(scores.every(Number.isFinite));
+  assert.ok(pe.pearlMap(rgb,127,127).every(x=>Number.isFinite(x.logit)));
+});
+test('off-centre eyepiece gets a central crop with coordinates in the original photo',()=>{
+  const d=raster((x,y)=>Math.hypot(x-59,y-69)<45?[196,121,165]:[9,7,8]);
+  const rect=pe.aperture({d,w:128,h:128});
+  assert.ok(rect);
+  assert.ok(Math.abs((rect.x+rect.width/2)*128-59)<2);
+  assert.ok(Math.abs((rect.y+rect.height/2)*128-69)<2);
+  assert.ok(rect.width>.42&&rect.width<.49);
+  assert.equal(rect.width,rect.height);
+});
+test('aperture check ignores letterboxing, blank frames and normal bright backgrounds',()=>{
+  for(const d of [raster((x,y)=>x>16&&x<111&&y>16&&y<111?[180,100,170]:[0,0,0]),
+    raster(()=>[1,1,1]),raster(()=>[240,199,210])]){
+    assert.equal(pe.aperture({d,w:128,h:128}),null);
+  }
+});
+const closeUpCode=['weights','network','fieldWeights','pearlWeights','patterns'].map(id=>scripts.find(s=>s[1]===id)[2]).join('\n');
+const cropTools=runInNewContext(closeUpCode+'\n({pe:PatternEngine,model:cellWeights,net:CellNet})',{atob,Math,Float32Array,Uint8Array,DataView});
+test('both granule examples go through the pixel-only close-up path',()=>{
+  for(const name of ['Eosinophil','Basophil']){
+    const x=cropTools.net.bytes(cropTools.model.examples.find(e=>e.label===name).rgb);
+    const cell=cropTools.pe.centralCell(x,28,1);
+    assert.equal(cell.label,name);assert.ok(cell.agreement>=3);
+    assert.equal(cropTools.pe.centralCell(x,28,.45),null);
+    assert.equal(cropTools.pe.centralCell(x,22,1),null);
+  }
+});
+test('a pale crop or an off-centre violet profile cannot trigger the single-cell route',()=>{
+  const x=new Uint8Array(2352).fill(220);
+  assert.equal(cropTools.pe.centralCell(x,128,1),null);
+  for(let i=0;i<784;i++)x.set(i%28<7?[80,43,123]:[230,201,194],i*3);
+  assert.equal(cropTools.pe.centralCell(x,128,1),null);
+});
+test('repeated discs can support a blood film even with a colour cast',()=>{
+  const d=raster((x,y)=>{
+    const r=Math.hypot(x%27-13,y%27-13);
+    return r>10||r<4?[126,160,72]:[66,99,36];
+  },320);
+  const found=pe.discs({d,w:320,h:320});
+  assert.ok(found.examples?.length>=14);
+  assert.ok(found.examples.every(p=>p.x>0&&p.x<1&&p.y>0&&p.y<1&&p.r>0));
+});
+test('repeated pink stained profiles are left to the tissue model',()=>{
+  const d=raster((x,y)=>Math.hypot(x%27-13,y%27-13)>10?[255,230,246]:[194,128,170],320);
+  assert.equal(pe.discs({d,w:320,h:320}).examples,undefined);
 });

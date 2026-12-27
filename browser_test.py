@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     page.on('dialog', lambda dialog: dialog.accept())
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.on('request', lambda req: requests.append(req.url) if req.url.startswith('http') else None)
-    page.goto((root / 'HistoField-0.6.0.html').as_uri())
+    page.goto((root / 'HistoField-0.8.0.html').as_uri())
     wait = page.wait_for_selector
     click = page.click
     get = page.locator
@@ -99,7 +99,7 @@ with sync_playwright() as pw:
     click('#returnNext')
     r=report()
     d=r['route'][0]['field']
-    assert r['version']=='0.6.0' and r['remainingRevisits']==1
+    assert r['version']=='0.8.0' and r['remainingRevisits']==1
     assert d['visualCheck']=={'checked':1,'total':28,'remaining':27}
     assert d['redMap']['candidates']>100 and r['aggregate']['labelled']==0
     assert len(d['revisitMarkIds'])==1

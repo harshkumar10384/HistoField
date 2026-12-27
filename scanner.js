@@ -96,6 +96,15 @@ const scanDesk=(()=>{
         assign(f);
       }
       photo=im;resetView();
+      const active=field();
+      if(active){
+        const match=await PatternView.start($('scanPattern'),im);
+        if(ticket!==job||field()!==active)return;
+        if(match){
+          active.automatic=match;
+          if(!restore&&!mode)active.mode=match.workflow==='film'?'film':'tissue';
+        }
+      }
     }catch(e){if(ticket===job)alertUser(e.message);}
     finally{if(ticket===job){loading=false;sync();}}
   }
@@ -188,10 +197,13 @@ const scanDesk=(()=>{
   $('scanPrep').onchange=$('scanLens').onchange=updateSetup;
   const tileName=(t,f)=>'Tile '+t.n+' / '+f.tiles.length+(t.checked?' ✓':'');
   function sync(){
+    if(!photo)PatternView.clear($('scanPattern'));
     const f=field(),done=surveyed()&&!!photo&&!loading;
     drawStage();
     const busy=running||loading;
     $('openCheck').disabled=busy;
+    $('quickCases').hidden=stage;
+    for(const b of $('quickCases').children)b.disabled=busy;
     $('sampleChooser').hidden=stage;
     $('scanSetup').hidden=done;$('scReview').hidden=!done;
     $('scanSample').value=f?.sampleId||'';
@@ -203,7 +215,7 @@ const scanDesk=(()=>{
     msg('runScan',running?(pauseFlag?'Resume scan':'Pause'):loading?'Opening…':'Start scan →');
     msg('setupTitle',stage?'Stage position '+(slot+1):'Select a field');
     msg('changeField',stage?'Replace photo':'New image');
-    msg('fieldName',stage?'Stage field '+(slot+1):f?.sampleId?slideFor(f.sampleId).name:f?.origin?.startsWith('lab')?'Photo lab field':f?'Your image':'Field map');
+    msg('fieldName',stage?'Stage field '+(slot+1):f?.sampleId?slideFor(f.sampleId).name:f?.origin?.startsWith('lab')?'Photo lab field':f?.origin?.startsWith('teaching')?'Teaching example':f?'Your image':'Field map');
     msg('mapInfo',f?f.width+' × '+f.height+' px':'');
     $('mapEmpty').hidden=!!photo;
     $('scExport').disabled=!completed().length||busy;
@@ -229,7 +241,7 @@ const scanDesk=(()=>{
     const f=field();if(!f||!allowChange(f))return;
     cancel();resetView();
     if(stage){assign(null);photo=null;}
-    else assign(fresh(f.source,photo,f.mode,f.obj,f.sampleId,f.origin));
+    else assign({...fresh(f.source,photo,f.mode,f.obj,f.sampleId,f.origin),automatic:f.automatic});
     sync();
   }
   $('changeField').onclick=resetField;
@@ -777,7 +789,7 @@ const scanDesk=(()=>{
         crop:Math.round(link.crop*link.width/link.im.width),model:link.model,quality:link.issue,registration:'manual'};
       return basic;
     });
-    return {source:f.origin,elapsedMs:f.elapsedMs,sample:f.sampleId,width:f.width,height:f.height,mode:f.mode,objective:f.obj,
+    return {source:f.origin,automatic:f.automatic,elapsedMs:f.elapsedMs,sample:f.sampleId,width:f.width,height:f.height,mode:f.mode,objective:f.obj,
       coverage:core.coverage(f.tiles),visualCheck:core.visual(f.tiles),tiles:f.tiles,marks,tally:core.tally(f.items),
       revisitMarkIds:f.items.filter(core.revisit).map(p=>p.id),
       redMap:f.mode==='film'?{estimatedWidthPx:f.diameter||null,candidates:f.items.filter(redCell).length}:null,
@@ -785,7 +797,7 @@ const scanDesk=(()=>{
   }
   function exportReport(){
     const fields=completed(),schedule=stage?grid:[{n:1,row:0,col:0,field:single}];
-    return {version:'0.6.0',purpose:'Teaching only. Marks and labels are unverified. Adjacent fields can overlap.',
+    return {version:'0.8.0',purpose:'Teaching only. Marks and labels are unverified. Adjacent fields can overlap.',
       units:'x,y from top left in image pixels. Objective is user-entered. Crop is width in pixels.',
       workflow:stage?'manual stage':'image',positions:schedule.length,positionsScanned:fields.length,
       aggregate:core.tally(fields.flatMap(f=>f.items)),remainingRevisits:returns().length,
@@ -867,7 +879,7 @@ const scanDesk=(()=>{
       const runs=[a.stats,b.stats];
       const complete=runs.every(r=>r.tiles===r.totalTiles&&r.tiles>0);
       const identical=a.result===b.result;
-      report={version:'0.6.0',sample:id,complete,identical,runs,
+      report={version:'0.8.0',sample:id,complete,identical,runs,
         purpose:'Repeatability only. Android host PSS excludes the renderer and is not peak memory.'};
       const matched=complete&&identical;
       msg('checkStatus',!complete?'Incomplete scan':!identical?'Results differ':
@@ -894,6 +906,24 @@ const scanDesk=(()=>{
     button.setAttribute('aria-label','Reveal example '+(i+1));pressed(button,false);
     button.append(c);$('cellExamples').append(button);
   });
+  for(const [key,label] of [['pearls7','SCC'],['fl5','Fatty liver'],['blood','Blood film']]){
+    const ref=TissueBank.find(t=>t.id===key);
+    const button=action(label,()=>{
+      if(key==='blood')return sample('blood');
+      if(moveToSingle())load(ref.image,{origin:'teaching reference',obj:'unknown',replace:true});
+    });
+    button.dataset.demo=key;
+    const thumb=el('img');thumb.alt='';thumb.src=ref.image;
+    button.prepend(thumb);$('quickCases').append(button);
+  }
+  for(const ex of cellWeights.examples.slice(0,2)){
+    const button=action(ex.label,()=>{
+      if(moveToSingle())load(PatternView.cellPhoto(ex,280),{origin:'teaching cell',obj:'unknown',replace:true});
+    });
+    button.dataset.demo=ex.label.toLowerCase();
+    button.prepend(PatternView.cellPhoto(ex));$('quickCases').append(button);
+  }
+  for(const ref of TissueBank)$('allPatternRefs').append(PatternView.reference(ref));
   sample('blood',true);
   return {pause,fromLab,sample,exportReport};
 })();

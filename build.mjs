@@ -49,7 +49,7 @@ export function bundle(){
     ['analysis.js','<script src="analysis.js"></script>','script'],
     ['lab.js','<script src="lab.js"></script>','script'],
     ['scan.css','<link rel="stylesheet" href="scan.css">','style'],
-    ...['scanCore','weights','network','scanner'].map(k=>[k+'.js','<script src="'+k+'.js"></script>','script'])
+    ...['scanCore','weights','network','fieldWeights','pearlWeights','tissueBank','fieldDescriptors','patterns','patternView','scanner'].map(k=>[k+'.js','<script src="'+k+'.js"></script>','script'])
   ]){
     const code=readFileSync(local(file),'utf8');
     if(result.split(tag).length!==2||code.includes('</'+kind+'>'))throw Error('Cannot bundle '+file);
@@ -65,5 +65,5 @@ export function bundle(){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   writeFileSync(local('PATTERNS.md'),manual());
   writeFileSync(local('CREDITS.md'),credits());
-  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.6.0.html'),bundle());
+  if(process.argv.includes('--bundle')) writeFileSync(local('HistoField-0.8.0.html'),bundle());
 }

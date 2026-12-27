@@ -6,8 +6,8 @@ root = Path(__file__).resolve().parent
 sdk = Path(os.environ['ANDROID_HOME'])
 tools = sdk / 'build-tools/36.0.0'
 jar = sdk / 'platforms/android-36/android.jar'
-key = Path.home() / '.android/histofield-prototype.p12'
-name = 'HistoField-0.6.0'
+key = Path(os.environ.get('HISTOFIELD_KEY', Path.home() / '.android/histofield-auto.p12')).expanduser().resolve()
+name = 'HistoField-0.8.0'
 apk = root / (name+'.apk')
 
 RESOURCES = {
